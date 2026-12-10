@@ -93,8 +93,8 @@ it connects again and puts it back. A value you write yourself during the boost 
 - Arrange a transfer for the game to make on its next day (Windows, and Macs with Apple
   silicon): the game moves the player, pays the fee, and keeps the move in his career
   history, with this season's matches at his old club, as it does for its own transfers.
-  The selling club can get a share of the next sale, a share of the profit on that sale, or
-  both. Each share can be 1% to 50%.
+  The selling club can get a share of the next sale or a share of the profit on that sale,
+  1% to 50%: one of the two, as the game pays only one.
 - Arrange a loan the same way (Windows, and Macs with Apple silicon): until the day you pick,
   with the share of his wage the other club pays, a monthly fee and, if you like, an option
   to buy, which that club may take up when the loan ends; the game makes the loan the next
@@ -119,6 +119,10 @@ it connects again and puts it back. A value you write yourself during the boost 
   capacities: a bigger stadium alone does not bring more fans in.
 - See a club's sponsorship deals in its finances, read only: each deal by the name the game
   gives its kind, what it pays per season and in all, its term, and what a relegation changes.
+- See the sell-on clauses the game keeps, read only, also from sales years ago: in a player's
+  profile, with his contract clauses, which clubs get a share of his next fee and how much; in a
+  club's finances, the shares it is owed and those its players carry, as the game's Finances >
+  Clauses page lists them for your own club. The export has them too.
 - Change how many substitutes a league can name and use in its matches.
 - See and change a competition's squad rules in the Competitions tab: how many foreign
   players a squad may register, how many goalkeepers, how many players in all, and what a
@@ -135,6 +139,13 @@ While the app is open, it notes every player's abilities, value and attributes o
 the game's time. A profile's **Development** tab draws them over time and
 lists the attributes that changed. A note under his abilities, arrows beside the attributes
 and a club's squad say who gained and who lost over the last year.
+
+**Development speed** (×2, ×3, ×5 or ×10) makes players develop faster: while the app is open,
+each rise of current ability the game gives a player counts that many times, up to his
+potential, and the game spreads it over his attributes at his next development step, about once
+a month. Set it for one player at the head of his Development tab, for a whole team beside the
+freezing boxes of its squad tab, or for every player of a nation in its national team's profile.
+Falls are the game's own and are left alone. The app remembers it for the save.
 
 ## Mass edit, undo and export
 

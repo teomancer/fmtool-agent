@@ -327,6 +327,7 @@ const errors: ErrorTexts = {
   "move.sellOnLayout": () => "이 게임 버전에서는 재이적료 배분을 지원하지 않습니다.",
   "move.profitShare": () => "수익 배분 비율은 1~50%로 입력하세요.",
   "move.profitShareLayout": () => "이 게임 버전에서는 재이적 수익 배분을 지원하지 않습니다.",
+  "move.bothShares": () => "게임은 재이적 시 한 가지 몫만 지급합니다. 재이적시 일부 지급과 수익 일부 지급 중 하나만 입력하세요.",
   "move.outOfRange": (p) =>
     `${p.value}: ${field(p.field)}에 쓸 수 없는 값입니다. ${p.min}에서 ${p.max}까지 입력할 수 있습니다.`,
   "move.changed": () => `그사이 게임이 해당 메모리를 바꿨습니다. ${reload}.`,
@@ -739,7 +740,7 @@ export const ko: Strings = {
     state_of_development: "발전 상태",
     "finance.balance": "보유 금액",
     "finance.transfer_budget": "이적 예산",
-    "finance.wage_budget": "급료 예산",
+    "finance.wage_budget": "급료 예산(지출)",
     "finance.total_wage_budget": "총 급료 예산",
     "stadium.capacity": "경기장 수용 인원",
     "stadium.name": "경기장 이름",
@@ -931,6 +932,7 @@ export const ko: Strings = {
     clauseExpiresAfter: (days) => `계약 후 ${format(days)}일 뒤 만료`,
     clauseProfitShare: (percent, amount) => `${amount} 초과 이익의 ${percent}`,
     clauseWage: (amount) => `주급 ${amount}`,
+    saleShareTitle: (club) => `다음 이적 때 ${club}에 지급`,
     moraleTitle: "게임의 전반적인 만족도입니다. 10이면 만족, 11이면 약간 행복, 15와 20이면 매우 행복입니다",
     jadednessTitle: "경기를 뛰며 쌓인 피로입니다. -500은 완전히 회복된 상태이며, 높을수록 휴식이 더 필요합니다",
     noInjuries: "부상 없음",
@@ -1032,6 +1034,8 @@ export const ko: Strings = {
     filters: {
       toggle: "필터",
       toggleActive: (count) => `필터, ${count}개 적용 중`,
+      nationSecondary: "두 번째 국적도 일치",
+      nationSecondaryActive: "두 번째 국적 포함됨",
       clear: "지우기",
       any: "전체",
       position: "포지션",
@@ -1169,6 +1173,9 @@ export const ko: Strings = {
     noFinances: "FM은 플레이 중인 리그의 구단에 대해서만 재정을 보관합니다.",
     freeze: "자금 고정",
     freezeNote: "앱이 열려 있고 연결된 동안 보유 금액이 줄지 않습니다. 수입은 그대로 반영됩니다",
+    sellOnClauses: "이적 조항",
+    sellOnOwed: "이 클럽이 받는 몫",
+    sellOnCarried: "다른 클럽이 받는 몫",
 
     // Stadium
     stadium: "경기장",
@@ -1696,6 +1703,7 @@ export const ko: Strings = {
       stadiums: (names) => `경기장 이름: ${names}`,
       boosted: (names) => `경기용 강화: ${names}`,
       putBack: (names) => `강화 종료: ${names}`,
+      development: (names) => `성장 속도: ${names}`,
       putBackTitle: "능력치가 원래대로 돌아왔습니다",
       more: (count) => `외 ${format(count)}개`,
       waiting: (count) =>
@@ -2200,6 +2208,7 @@ export const ko: Strings = {
     profitShareTip: "다음 이적료가 이번 이적료를 넘으면 기존 구단은 그 차액의 이 비율만큼 받습니다.",
     profitShareSummary: (percent: number) => `재이적 수익의 ${percent}%`,
     profitShareInvalid: "수익 배분 비율은 1~50%로 입력하세요.",
+    oneShare: "게임은 두 몫 중 하나만 지급합니다. 이 칸을 쓰려면 다른 칸을 비우세요.",
     arrangeFee: (amount) => `이적료 ${amount}, 당일 게임이 지불`,
     arrangeContract: (wage, expires) => `계약: 주급 ${wage}, ${expires}까지`,
     arrangeDoes: [
@@ -3429,6 +3438,25 @@ export const ko: Strings = {
       "앱은 직접 조종하는 감독이 있는 저장 파일에서, 데이터가 앱의 검사를 통과하는 게임 버전일 때 기록을 남깁니다.",
   },
 
+  /** Development speed (see en.ts). */
+  development: {
+    label: "성장 속도",
+    normal: "보통",
+    times: (speed) => `×${speed}`,
+    mixed: "혼합",
+    title: "게임이 올려 주는 현재 능력 상승분이 앱이 켜져 있는 동안 PA까지 이 배수로 적용됩니다",
+    info: {
+      label: "성장 속도는 어떻게 작동하나요?",
+      note:
+        "게임이 선수의 현재 능력을 올리면 앱이 그 상승분에 속도를 곱해 잠재력까지 반영합니다. 게임은 다음 성장 단계(월 1회 정도)에 능력치로 나눕니다. 앱이 켜져 있고 연결된 동안만 작동하며, 이 세이브에 대해 기억됩니다.",
+    },
+    set: (count, speed) => `${playerCount(count)}의 성장 속도를 ×${speed}로 설정했습니다`,
+    normalAgain: (count) => `${playerCount(count)}의 성장을 보통으로 되돌렸습니다`,
+    tagTitle: (speed) => `앱이 켜져 있는 동안 ${speed}배 빠르게 성장합니다`,
+    nationLabel: "소속 선수 성장 속도",
+    nationTitle: (count) => `게임 속 이 국가의 ${playerCount(count)}에게 적용(소속팀 무관)`,
+  },
+
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */
   palette: {
     button: "검색",
@@ -3496,6 +3524,40 @@ export const ko: Strings = {
     link: "새 기능",
     command: "이 버전의 새 기능",
     versions: {
+      "0.5.7": [
+        {
+          title: "FM 27.2.0.",
+          text: "12월 9일 업데이트를 Game Pass, Steam, Mac에서 인식하며, 모든 기능이 이전처럼 작동합니다.",
+        },
+        {
+          title: "성장 속도.",
+          text: "선수는 성장 탭에서, 팀은 선수단 탭에서, 한 나라의 선수들은 국가대표 프로필에서 ×2, ×3, ×5, ×10을 고르세요. 앱이 열려 있는 동안 능력이 오를 때마다 그 배수만큼 계산됩니다.",
+        },
+        {
+          title: "이적 조항.",
+          text: "선수 계약에 다음 이적 시 다른 클럽이 받을 몫이 표시되고, 클럽 재정에는 클럽이 받을 몫과 소속 선수들이 지닌 몫이 표시됩니다. 이적을 예약할 때 판매 클럽에 재이적시 일부 지급이나 수익 일부 지급을 정할 수 있습니다.",
+        },
+        {
+          title: "클럽 세부 정보.",
+          text: "클럽 프로필에 관중 수(변경 가능), 라이벌, 항목별 수입과 지출이 표시됩니다.",
+        },
+        {
+          title: "스태프.",
+          text: "게임이 계획한 스태프의 은퇴를 막고, 클럽 유스 팀의 직무를 맡기거나, 생년월일을 바꿀 수 있습니다. 클럽 스태프 탭의 이름을 누르면 프로필이 열리고, 그곳의 일괄 편집은 스태프 전원에게 적용됩니다.",
+        },
+        {
+          title: "선수 목록.",
+          text: "유망주 기본 필터, 생성된 선수 필터, 정렬과 필터가 가능한 몸값 열, 추가 국적까지 찾는 국적 필터가 생겼습니다. 선수 프로필에 게임이 정한 성격이 표시됩니다.",
+        },
+        {
+          title: "그 밖의 새 기능.",
+          text: "대회 탭에서 리그의 교체 규칙을 바꾸고, 국가대표의 세계 순위와 주장을 확인하고, 앱을 포르투갈어(포르투갈)로 쓸 수 있습니다. 스카우트가 전술 화면의 모든 역할을 인식합니다.",
+        },
+        {
+          title: "수정 사항.",
+          text: "스카우트의 급료 여유분이 게임에 남은 급료 예산이 되었고, 평가는 언어의 소수점 기호를 따르며, 이적 대화상자는 임대로 선수가 한 시즌에 세 번째 클럽으로 가게 되면(게임이 취소함) 알려 줍니다.",
+        },
+      ],
       "0.5.6": [
         {
           title: "해고 불가능.",

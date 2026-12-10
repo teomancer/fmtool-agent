@@ -344,6 +344,7 @@ const errors: ErrorTexts = {
   "move.sellOnLayout": () => "Diese Spielversion unterstützt keine Weiterverkaufsbeteiligung.",
   "move.profitShare": () => "Gib eine Gewinnbeteiligung von 1 bis 50 % ein.",
   "move.profitShareLayout": () => "Diese Spielversion unterstützt keine Gewinnbeteiligung beim Weiterverkauf.",
+  "move.bothShares": () => "Das Spiel zahlt nur eine der beiden Beteiligungen: Geben Sie eine Beteiligung am Weiterverkauf oder eine Gewinnbeteiligung an, nicht beides.",
   "move.outOfRange": (p) =>
     `${p.value} ist kein gültiger Wert für ${field(p.field)}: Erlaubt sind ${p.min} bis ${p.max}.`,
   "move.changed": () => `Das Spiel hat diesen Speicher inzwischen geändert; ${reload}.`,
@@ -778,7 +779,7 @@ export const de: Strings = {
     state_of_development: "Entwicklungsstand",
     "finance.balance": "Kontostand",
     "finance.transfer_budget": "Transferbudget",
-    "finance.wage_budget": "Gehaltsbudget",
+    "finance.wage_budget": "Gehaltsbudget (Ausgaben)",
     "finance.total_wage_budget": "Gesamtes Gehaltsbudget",
     "stadium.capacity": "Stadionkapazität",
     "stadium.name": "Stadionname",
@@ -978,6 +979,7 @@ export const de: Strings = {
       days === 1 ? "endet 1 Tag nach der Unterschrift" : `endet ${format(days)} Tage nach der Unterschrift`,
     clauseProfitShare: (percent, amount) => `${percent} des Gewinns über ${amount}`,
     clauseWage: (amount) => `${amount} pro Woche`,
+    saleShareTitle: (club) => `Steht ${club} bei seinem nächsten Transfer zu`,
     moraleTitle:
       "Die allgemeine Zufriedenheit im Spiel: „Neutral“ bei 10, „Eher zufrieden“ bei 11, äußerst zufrieden bei 15 und 20",
     jadednessTitle:
@@ -1089,6 +1091,8 @@ export const de: Strings = {
     filters: {
       toggle: "Filter",
       toggleActive: (count) => `Filter, ${count} aktiv`,
+      nationSecondary: "Auch zweite Staatsangehörigkeit berücksichtigen",
+      nationSecondaryActive: "Zweite Staatsangehörigkeit einbezogen",
       clear: "Zurücksetzen",
       any: "Alle",
       position: "Position",
@@ -1229,6 +1233,9 @@ export const de: Strings = {
     noFinances: "FM führt Finanzen nur für Vereine in den gespielten Ligen.",
     freeze: "Geld einfrieren",
     freezeNote: "Der Kontostand sinkt nicht, solange die App geöffnet und verbunden ist; Einnahmen zählen weiterhin",
+    sellOnClauses: "Weiterverkaufsklauseln",
+    sellOnOwed: "Dem Verein zugesichert",
+    sellOnCarried: "Anderen Vereinen zugesichert",
 
     // Stadion
     stadium: "Stadion",
@@ -1776,6 +1783,7 @@ export const de: Strings = {
       stadiums: (names) => `Stadionnamen: ${names}`,
       boosted: (names) => `Für das Spiel gestärkt: ${names}`,
       putBack: (names) => `Stärkung vorbei: ${names}`,
+      development: (names) => `Entwicklungstempo: ${names}`,
       putBackTitle: "Attribute wieder wie zuvor",
       more: (count) => (count === 1 ? "und 1 weiterer" : `und ${format(count)} weitere`),
       waiting: (count) =>
@@ -2321,6 +2329,7 @@ export const de: Strings = {
     profitShareTip: "Der abgebende Verein erhält diesen Anteil an dem Betrag, um den die nächste Ablöse die heutige übersteigt.",
     profitShareSummary: (percent: number) => `${percent} % des Gewinns beim Weiterverkauf`,
     profitShareInvalid: "Gib eine Gewinnbeteiligung von 1 bis 50 % ein.",
+    oneShare: "Das Spiel zahlt nur eine der beiden Beteiligungen: Leeren Sie das andere Feld, um dieses zu nutzen.",
     arrangeFee: (amount) => `Ablöse ${amount}, am Tag vom Spiel bezahlt`,
     arrangeContract: (wage, expires) => `Vertrag: ${wage} pro Woche bis ${expires}`,
     arrangeDoes: [
@@ -3553,7 +3562,7 @@ export const de: Strings = {
       longCareer:
         "Kein geplantes Karriereende, Vertrag noch mindestens drei Jahre, Grundfitness 20, Professionalität " +
         "mindestens 18.",
-      richClub: "Kontostand, Transferbudget und Gehaltsbudgets auf das Niveau der reichsten Vereine.",
+      richClub: "Kontostand, Transferbudget und Gehaltsbudget auf das Niveau der reichsten Vereine.",
       topFacilities: "Alle fünf Einrichtungen auf 20.",
     },
     tooOld: (oldest: number) => `Für Spieler von höchstens ${oldest} Jahren`,
@@ -3602,6 +3611,28 @@ export const de: Strings = {
     offTitle: "Keine Aufzeichnungen für diesen Spielstand",
     offText:
       "Die App zeichnet bei Spielständen auf, in denen Sie einen Trainer steuern, und bei Spielversionen, deren Daten ihre Prüfungen bestehen.",
+  },
+
+  /** Development speed (see en.ts). */
+  development: {
+    label: "Entwicklungstempo",
+    normal: "Normal",
+    times: (speed) => `×${speed}`,
+    mixed: "Gemischt",
+    title: "Jeder Zuwachs der Derzeitigen Fähigkeit, den das Spiel gibt, zählt so oft (bis PA), solange die App offen ist",
+    info: {
+      label: "Wie funktioniert das Entwicklungstempo?",
+      note:
+        "Wenn das Spiel die Derzeitige Fähigkeit eines Spielers erhöht, vervielfacht die App den Zuwachs mit dem " +
+        "Tempo, höchstens bis zu seinem Potenzial. Das Spiel verteilt ihn beim nächsten Entwicklungsschritt, etwa " +
+        "einmal im Monat, auf seine Attribute. Es wirkt, solange die App geöffnet und verbunden ist, und wird für " +
+        "diesen Spielstand gemerkt.",
+    },
+    set: (count, speed) => `Entwicklungstempo ×${speed} für ${playerCount(count)}`,
+    normalAgain: (count) => `Normale Entwicklung für ${playerCount(count)}`,
+    tagTitle: (speed) => `Entwickelt sich ${speed}-mal so schnell, solange die App geöffnet ist`,
+    nationLabel: "Entwicklungstempo seiner Spieler",
+    nationTitle: (count) => `Gilt für ${playerCount(count)} der Nation im Spiel, egal wo sie spielen`,
   },
 
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */
@@ -3672,6 +3703,40 @@ export const de: Strings = {
     link: "Neuigkeiten",
     command: "Neu in dieser Version",
     versions: {
+      "0.5.7": [
+        {
+          title: "FM 27.2.0.",
+          text: "Das Update vom 9. Dezember wird auf Game Pass, Steam und Mac erkannt, und alles funktioniert darauf wie zuvor.",
+        },
+        {
+          title: "Entwicklungstempo.",
+          text: "Wählen Sie ×2, ×3, ×5 oder ×10 für einen Spieler unter „Entwicklung“, für eine Mannschaft unter „Kader“ oder für die Spieler einer Nation im Profil ihres Nationalteams: Solange die App offen ist, zählt jeder Anstieg ihrer Fähigkeit so oft.",
+        },
+        {
+          title: "Weiterverkaufsklauseln.",
+          text: "Der Vertrag eines Spielers zeigt die Anteile an seinem nächsten Verkauf, die Vereinen zustehen, und die Finanzen eines Vereins die, die ihm zustehen, und die, die seine Spieler tragen. Bei einem arrangierten Transfer können Sie dem abgebenden Verein eine Beteiligung am Weiterverkauf oder am Gewinn geben.",
+        },
+        {
+          title: "Vereinsdetails.",
+          text: "Das Profil eines Vereins zeigt seine Zuschauerzahl, die Sie ändern können, seine Rivalen und seine Einnahmen und Ausgaben Posten für Posten.",
+        },
+        {
+          title: "Mitarbeiter.",
+          text: "Verhindern Sie das Karriereende, das das Spiel für einen Mitarbeiter plant, geben Sie ihm eine Aufgabe bei einer Jugendmannschaft seines Vereins oder ändern Sie sein Geburtsdatum. Namen unter „Mitarbeiter“ eines Vereins öffnen Profile, und die Massenbearbeitung dort erfasst alle Mitarbeiter.",
+        },
+        {
+          title: "Spielerliste.",
+          text: "Ein fertiger Filter „Wunderkinder“, ein Filter für generierte Spieler, der Wert als Spalte zum Sortieren und Filtern und ein Nationenfilter, der auch die zweite Staatsangehörigkeit erfasst. Das Profil eines Spielers zeigt die Persönlichkeit, die ihm das Spiel gibt.",
+        },
+        {
+          title: "Außerdem neu.",
+          text: "Ändern Sie die Wechselregel einer Liga unter „Wettbewerbe“, sehen Sie Weltrangliste und Kapitäne der Nationalteams und nutzen Sie die App auf europäischem Portugiesisch. Scouting kennt jede Rolle des Taktikbildschirms.",
+        },
+        {
+          title: "Korrekturen.",
+          text: "Der Gehaltsspielraum im Scouting ist das Gehaltsbudget, das im Spiel noch übrig ist, seine Wertungen nutzen das Dezimaltrennzeichen Ihrer Sprache, und der Transferdialog sagt, wenn eine Leihe einen Spieler zu seinem dritten Verein der Saison brächte, was das Spiel abbricht.",
+        },
+      ],
       "0.5.6": [
         {
           title: "Kein Rauswurf.",

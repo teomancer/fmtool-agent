@@ -19,7 +19,8 @@ use fmlibre_core::{
     ProfileNotes, Purpose, STAFF_ATTRIBUTE_GROUPS, SUPPORTER_MIX, SUPPORTER_TRAITS, Scale, ScanOptions, ScoutOrder,
     ScoutRequest, Season, Session, SessionError, SponsorshipReadError, SquadRule, StaffIndex, Target, Tie, TieTarget,
     TransferShares, date_line, diagnostics_report, finance_line, find_game, job_name, layout_line, manager_line,
-    nations, profile_text, retirement_line, saves_loaded_line, scan_object_arrays, sort_players,
+    nations, profile_text, retirement_line, saves_loaded_line, scan_object_arrays, secondary_nation_names,
+    sort_players,
 };
 #[cfg(target_os = "macos")]
 use fmlibre_mem::MachImage;
@@ -310,8 +311,8 @@ enum Command {
         /// The fee in pounds.
         #[arg(long, default_value_t = 0)]
         fee: i64,
-        /// The selling club's share of the next sale, from 1 to 50 percent.
-        #[arg(long, value_name = "PERCENT")]
+        /// The selling club's share of the next sale, from 1 to 50 percent. Not with --profit-share: the game pays one.
+        #[arg(long, value_name = "PERCENT", conflicts_with = "profit_share")]
         sell_on: Option<u8>,
         /// The selling club’s share of the profit on the next sale, from 1 to 50 percent.
         #[arg(long, value_name = "PERCENT")]
@@ -1192,6 +1193,16 @@ enum Command {
         /// A player's UID.
         uid: Option<u32>,
     },
+    /// Show the shares of players' next sales that clubs are owed, the sell-on clauses of the game's Finances >
+    /// Clauses page (db::NEXT_SALE_PERCENTAGE_INFO, #334): with a UID, the player's, owed or over; with --club, those
+    /// the club is owed and those its players carry; without either, how many the game keeps. Only reads memory
+    NextSale {
+        /// The player whose shares to show.
+        uid: Option<u32>,
+        /// The club whose shares to show: those it is owed, and those its players carry.
+        #[arg(long)]
+        club: Option<u32>,
+    },
     /// Give one of a player's contract clauses another amount or condition.
     ClauseSet {
         /// The player's UID.
@@ -1836,6 +1847,7 @@ fn run(cli: Cli) -> Result<()> {
             }
         }
         Command::Clauses { uid } => clauses(&connect(process, ArraySource::ProfileFirst)?, uid),
+        Command::NextSale { uid, club } => next_sale(&connect(process, ArraySource::ProfileFirst)?, uid, club),
         Command::ClauseSet { uid, index, amount, condition, restore } => {
             let session = connect(process, ArraySource::ProfileFirst)?;
             clause_change(&session, uid, ClauseAction::Set { index, amount, condition }, restore)
@@ -4048,7 +4060,13 @@ fn players(
 ) -> Result<()> {
     let (filter, order) = args.parse()?;
     let started = Instant::now();
-    let index = PlayerIndex::new(session.players()?);
+    let mut everyone = session.players()?;
+    if filter.asks_secondary_nation() {
+        for player in &mut everyone {
+            player.secondary_nations = secondary_nation_names(session.relations(player).unwrap_or_default());
+        }
+    }
+    let index = PlayerIndex::new(everyone);
     let elapsed = started.elapsed();
     let mut hits = index.search(text.unwrap_or(""));
     hits.retain(|p| filter.matches(p));
@@ -4107,6 +4125,9 @@ struct PlayerFilterArgs {
     /// Part of the nation's name.
     #[arg(long)]
     nation: Option<String>,
+    /// Also match part of a secondary nationality's name.
+    #[arg(long)]
+    nation_secondary: bool,
     /// Part of the club's name.
     #[arg(long)]
     club: Option<String>,
@@ -4182,6 +4203,7 @@ impl PlayerFilterArgs {
             min_current_ability: self.min_ca,
             min_potential_ability: self.min_pa,
             nation: self.nation.clone(),
+            nation_secondary: self.nation_secondary,
             club: self.club.clone(),
             club_uid: None,
             free_agents: self.free_agents,
@@ -6257,6 +6279,114 @@ fn sponsorships(session: &Session, club: u32) -> Result<()> {
     Ok(())
 }
 
+/// The shares of players' next sales the game keeps (see `next_sale.rs`): a player's, a club's, or how many there are.
+fn next_sale(session: &Session, uid: Option<u32>, club: Option<u32>) -> Result<()> {
+    let started = Instant::now();
+    let shares = session.next_sales().map_err(|err| anyhow!("{err}"))?;
+    println!(
+        "{} share(s) of next sales, {} owed, read in {:.2} s",
+        shares.len(),
+        shares.iter().filter(|s| s.owed()).count(),
+        started.elapsed().as_secs_f64()
+    );
+    let players = PlayerIndex::new(session.players()?);
+    let name = |uid: u32| players.get(uid).map_or_else(|| format!("UID {uid}"), |p| p.name.clone());
+    let mut clubs = fmlibre_core::OwedClubs::default();
+    // "20% of the next fee", "50% of the profit over £10,000,000", with the club owed and what the state says.
+    let mut line = |share: &fmlibre_core::NextSale| {
+        let what = match share.over() {
+            Some(over) => format!("{}% of the profit over £{}", share.percentage, pounds(over)),
+            None => format!("{}% of the next fee", share.percentage),
+        };
+        let owed = session.sale_share(share, &mut clubs);
+        let club = owed.map_or_else(
+            || "? (not a club)".to_owned(),
+            |o| format!("{} ({})", o.club.unwrap_or_default(), o.club_uid),
+        );
+        let moved_on = players.get(share.player).is_some_and(|player| session.moved_on_for_nothing(share, player));
+        let state = match share.state {
+            fmlibre_core::OWED if moved_on => "owed, but he moved on for no fee".to_owned(),
+            fmlibre_core::OWED => "owed".to_owned(),
+            fmlibre_core::PAID => "paid (62)".to_owned(),
+            other => format!("over ({other})"),
+        };
+        format!("{what:<42} to {club:<40} {state:<10} at {:#x}", share.address)
+    };
+    if let Some(uid) = uid {
+        let his: Vec<_> = shares.iter().filter(|share| share.player == uid).collect();
+        println!("{} (UID {uid}): {} share(s)", name(uid), his.len());
+        for share in his {
+            println!("  {}", line(share));
+        }
+        return Ok(());
+    }
+    if let Some(club) = club {
+        let all = session.clubs()?;
+        let summary = all.iter().find(|c| c.uid == club).with_context(|| format!("no club with UID {club}"))?;
+        let found = session.club_sale_shares(summary, &players).map_err(|err| anyhow!("{err}"))?;
+        println!(
+            "{} ({club}): owed {}, carried by its players {}",
+            summary.name,
+            found.owed.len(),
+            found.carried.len()
+        );
+        let row = |share: &fmlibre_core::SaleShare, club: String| {
+            let what = match share.over {
+                Some(over) => format!("{}% of the profit over £{}", share.percentage, pounds(over)),
+                None => format!("{}% of the next fee", share.percentage),
+            };
+            println!("  {:>11}  {:<28} {:<34} {what}", share.player_uid, name(share.player_uid), club);
+        };
+        println!("Owed to the club (the player and the club he is at):");
+        for share in &found.owed {
+            row(share, players.get(share.player_uid).and_then(|p| p.club.clone()).unwrap_or_default());
+        }
+        println!("Carried by its players (the player and the club owed):");
+        for share in &found.carried {
+            row(share, share.club.clone().unwrap_or_default());
+        }
+        return Ok(());
+    }
+    // Once the class and its pool are known, as they stay in the app: what reading them again takes.
+    let again = Instant::now();
+    session.next_sales().map_err(|err| anyhow!("{err}"))?;
+    println!("Read again in {:.3} s", again.elapsed().as_secs_f64());
+    let mut states: BTreeMap<u8, usize> = BTreeMap::new();
+    let mut percentages: BTreeMap<u8, usize> = BTreeMap::new();
+    let (mut whole, mut none, mut profit) = (0, 0, 0);
+    for share in &shares {
+        *states.entry(share.state).or_default() += 1;
+        if share.owed() {
+            *percentages.entry(share.percentage).or_default() += 1;
+            match share.fee {
+                0 => whole += 1,
+                u32::MAX => none += 1,
+                _ => profit += 1,
+            }
+        }
+    }
+    let list = |counts: &BTreeMap<u8, usize>, unit: &str| {
+        let mut sorted: Vec<_> = counts.iter().collect();
+        sorted.sort_by(|a, b| b.1.cmp(a.1));
+        sorted.iter().map(|(value, count)| format!("{value}{unit}: {count}")).collect::<Vec<_>>().join(", ")
+    };
+    println!("By state (255 owed, 62 paid): {}", list(&states, ""));
+    println!("Owed: {whole} of the next fee with 0, {none} with 0xFFFFFFFF, {profit} of the profit");
+    println!("Owed, by percentage: {}", list(&percentages, "%"));
+    // Owed, but left out as the game's Clauses page leaves them: the player has moved on for no fee since.
+    let started = Instant::now();
+    let moved_on = shares
+        .iter()
+        .filter(|share| share.owed())
+        .filter(|share| players.get(share.player).is_some_and(|player| session.moved_on_for_nothing(share, player)))
+        .count();
+    println!(
+        "Owed shares of the profit whose player moved on for no fee since, not shown: {moved_on} (told in {:.2} s)",
+        started.elapsed().as_secs_f64()
+    );
+    Ok(())
+}
+
 fn pounds(amount: u32) -> String {
     let digits = amount.to_string();
     let mut text = String::with_capacity(digits.len() + digits.len() / 3);
@@ -7133,18 +7263,15 @@ fn scout(
     let uid = club.or_else(|| human.first().copied()).context("no club given and no human manager with a club")?;
     let club = clubs.get(uid).with_context(|| format!("no club with UID {uid}"))?;
     let finances = session.club_details(club)?.and_then(|details| details.finances);
-    let buyer = Buyer {
-        club,
-        transfer_budget: finances.map(|f| i64::from(f.transfer_budget)),
-        wage_budget: finances.map(|f| i64::from(f.wage_budget)),
-    };
+    let buyer = Buyer::new(club, finances);
     let name = |uid: Option<u32>| uid.and_then(|uid| players.get(uid)).map_or("-", |p| p.name.as_str());
     println!(
-        "{}: transfer budget {:?}, wage budget {:?}, wage room {:?} a week",
+        "{}: transfer budget {:?}, wage budget {:?}, wage spending {:?}, wage room {:?} a week",
         club.name,
         buyer.transfer_budget,
         buyer.wage_budget,
-        session.wage_room(&buyer, &players)
+        buyer.wage_spending,
+        buyer.wage_room()
     );
 
     if tactics {
@@ -7823,8 +7950,8 @@ fn club(session: &Session, uid: u32) -> Result<()> {
     println!("  facilities     {}", facilities.join(", "));
     match &d.finances {
         Some(f) => println!(
-            "  finances       balance £{}, transfer budget £{}, wage budget £{} p/w (total £{}), ticket £{:.0}",
-            f.balance, f.transfer_budget, f.wage_budget, f.total_wage_budget, f.ticket_price
+            "  finances       balance £{}, transfer budget £{}, wage budget £{} p/w (spending £{}), ticket £{:.0}",
+            f.balance, f.transfer_budget, f.total_wage_budget, f.wage_budget, f.ticket_price
         ),
         None => println!("  finances       not kept for this club"),
     }

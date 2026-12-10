@@ -179,6 +179,7 @@ const errors: ErrorTexts = {
   "move.sellOnLayout": () => "このバージョンでは次回移籍金の配分に対応していません。",
   "move.profitShare": () => "売却益の配分は1〜50%で入力してください。",
   "move.profitShareLayout": () => "このバージョンでは次回売却益の配分に対応していません。",
+  "move.bothShares": () => "ゲームが支払う次回売却時の配分は1つだけです。次回移籍金の配分か次回売却益の配分のどちらか一方を入力してください。",
   "move.outOfRange": (p) => `${p.value} は${field(p.field)}として無効な値です。${p.min}〜${p.max} の範囲で入力してください。`,
   "move.changed": () => `その後、ゲームが該当するメモリを変更しました。${reload}。`,
   "move.notApplied": () => "メモリに書き込みましたが、読み戻すと別の値が入っていました。",
@@ -709,7 +710,7 @@ export const ja: Strings = {
     state_of_development: "発展状況",
     "finance.balance": "残高",
     "finance.transfer_budget": "移籍予算",
-    "finance.wage_budget": "給与予算",
+    "finance.wage_budget": "給与予算（支出）",
     "finance.total_wage_budget": "給与予算の総額",
     "stadium.capacity": "スタジアム収容人数",
     "stadium.name": "スタジアム名",
@@ -901,6 +902,7 @@ export const ja: Strings = {
     clauseExpiresAfter: (days: number) => `契約から${format(days)}日後に失効`,
     clauseProfitShare: (percent: string, amount: string) => `${amount}を超える利益の${percent}`,
     clauseWage: (amount: string) => `週${amount}`,
+    saleShareTitle: (club: string) => `次回の移籍時に${club}が受け取る`,
     moraleTitle: "ゲームでの総合的な満足度：10で「満足」、11で「やや幸せ」、15と20で「非常に幸せ」",
     jadednessTitle: "試合出場による疲労の蓄積：-500で完全に休養済み、高いほど休養が必要です",
     noInjuries: "負傷なし",
@@ -1005,6 +1007,8 @@ export const ja: Strings = {
     filters: {
       toggle: "フィルター",
       toggleActive: (count: number) => `フィルター（${count}件有効）`,
+      nationSecondary: "第2国籍も一致させる",
+      nationSecondaryActive: "第2国籍を含んでいます",
       clear: "クリア",
       any: "すべて",
       position: "ポジション",
@@ -1144,6 +1148,9 @@ export const ja: Strings = {
     noFinances: "FM はプレー中のリーグに所属するクラブの財務しか保持していません。",
     freeze: "資金を固定",
     freezeNote: "アプリを開いて接続している間、残高は減りません。収入は加算されます",
+    sellOnClauses: "再売却条項",
+    sellOnOwed: "このクラブが受け取る分",
+    sellOnCarried: "他クラブが受け取る分",
 
     // Stadium
     stadium: "スタジアム",
@@ -1668,6 +1675,7 @@ export const ja: Strings = {
       stadiums: (names: string) => `スタジアム名：${names}`,
       boosted: (names: string) => `試合用の強化：${names}`,
       putBack: (names: string) => `強化終了：${names}`,
+      development: (names: string) => `成長速度：${names}`,
       putBackTitle: "能力値を元に戻しました",
       more: (count: number) => `ほか${format(count)}件`,
       waiting: (count: number) =>
@@ -2169,6 +2177,7 @@ export const ja: Strings = {
     profitShareTip: "次の移籍金が今回の移籍金を上回った分から、元のクラブがこの割合を受け取ります。",
     profitShareSummary: (percent: number) => `次回売却益の${percent}%`,
     profitShareInvalid: "売却益の配分は1〜50%で入力してください。",
+    oneShare: "ゲームが支払う配分は2つのうち1つだけです。こちらを使うにはもう一方を空にしてください。",
     arrangeFee: (amount: string) => `移籍金 ${amount}、当日にゲームが支払います`,
     arrangeContract: (wage: string, expires: string) => `契約：週${wage}、${expires}まで`,
     arrangeDoes: [
@@ -3394,6 +3403,25 @@ export const ja: Strings = {
       "アプリが記録を残すのは、あなたが操作する監督がいるセーブで、データがアプリのチェックに通るゲームバージョンの場合です。",
   },
 
+  /** Development speed (see en.ts). */
+  development: {
+    label: "成長速度",
+    normal: "通常",
+    times: (speed: number) => `×${speed}`,
+    mixed: "混在",
+    title: "ゲームが上げる現在能力の上昇分をPAまで何倍かにします（アプリ起動中のみ）",
+    info: {
+      label: "成長速度はどのように働きますか？",
+      note:
+        "ゲームが選手の現在能力を上げると、アプリはその上昇分を速度倍にし、潜在能力まで反映します。ゲームは次の成長ステップ（月に1回ほど）で能力値に振り分けます。アプリが起動して接続されている間だけ働き、このセーブについて記憶されます。",
+    },
+    set: (count: number, speed: number) => `${playerCount(count)}の成長速度を×${speed}にしました`,
+    normalAgain: (count: number) => `${playerCount(count)}の成長を通常に戻しました`,
+    tagTitle: (speed: number) => `アプリ起動中は${speed}倍の速さで成長します`,
+    nationLabel: "所属選手の成長速度",
+    nationTitle: (count: number) => `ゲーム内のこの国の${playerCount(count)}が対象（所属先は問いません）`,
+  },
+
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */
   palette: {
     button: "検索",
@@ -3461,6 +3489,40 @@ export const ja: Strings = {
     link: "新機能",
     command: "このバージョンの新機能",
     versions: {
+      "0.5.7": [
+        {
+          title: "FM 27.2.0：",
+          text: "12 月 9 日のアップデートに Game Pass、Steam、Mac で対応し、すべてこれまでどおり動作します。",
+        },
+        {
+          title: "成長速度：",
+          text: "選手は「成長」タブ、チームは「スカッド」タブ、国の選手はその代表チームのプロフィールで ×2、×3、×5、×10 を選べます。アプリを開いている間、能力の上昇がその倍数で数えられます。",
+        },
+        {
+          title: "再売却条項：",
+          text: "選手の契約に、次回売却時に他クラブが受け取る取り分が表示され、クラブの財務には受け取る取り分と所属選手が負う取り分が表示されます。移籍を手配するとき、売却元クラブに次回移籍金の配分か次回売却益の配分を設定できます。",
+        },
+        {
+          title: "クラブの詳細：",
+          text: "クラブのプロフィールに観客数（変更可）、ライバル、項目ごとの収入と支出が表示されます。",
+        },
+        {
+          title: "スタッフ：",
+          text: "ゲームが予定しているスタッフの引退を阻止したり、クラブのユースチームの役職を与えたり、生年月日を変更したりできます。クラブの「スタッフ」タブの名前からプロフィールを開け、そこの一括編集はスタッフ全員が対象です。",
+        },
+        {
+          title: "選手リスト：",
+          text: "「ワンダーキッド」の既製フィルター、生成された選手のフィルター、並べ替えと絞り込みができる市場価値の列、第2国籍にも一致する国籍フィルターを追加しました。選手のプロフィールにゲームが与える性格が表示されます。",
+        },
+        {
+          title: "そのほかの新機能：",
+          text: "「大会」タブでリーグの交代ルールを変更でき、代表チームの世界ランキングとキャプテンを確認でき、ポルトガル語（ポルトガル）でも表示できます。スカウトは戦術画面のすべての役割を認識します。",
+        },
+        {
+          title: "修正：",
+          text: "スカウトの給与の余裕はゲームに残っている給与予算になり、評価は言語の小数点記号を使い、移籍ダイアログはレンタルで選手がシーズン 3 クラブ目に移る場合（ゲームが取り消します）に知らせます。",
+        },
+      ],
       "0.5.6": [
         {
           title: "解任されない：",

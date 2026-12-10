@@ -367,6 +367,7 @@ const errors: ErrorTexts = {
   "move.sellOnLayout": () => "Cette version du jeu ne gère pas la clause de revente.",
   "move.profitShare": () => "Saisissez une part du profit de 1 à 50 %.",
   "move.profitShareLayout": () => "Cette version du jeu ne gère pas le partage du profit de la revente.",
+  "move.bothShares": () => "Le jeu ne verse qu'un seul pourcentage sur la prochaine vente. Indiquez celui de la vente ou celui du profit, pas les deux.",
   "move.outOfRange": (p) =>
     `${p.value} n'est pas une valeur valide pour ${quoted(p.field)}\u00a0: ce champ accepte de ${p.min} à ${p.max}.`,
   "move.changed": () => `Le jeu a modifié cette mémoire entre-temps\u00a0; ${reload}.`,
@@ -803,7 +804,7 @@ export const fr: Strings = {
     state_of_development: "État de développement",
     "finance.balance": "Solde",
     "finance.transfer_budget": "Budget transferts",
-    "finance.wage_budget": "Budget salarial",
+    "finance.wage_budget": "Budget salarial (dépenses)",
     "finance.total_wage_budget": "Budget salarial total",
     "stadium.capacity": "Capacité du stade",
     "stadium.name": "Nom du stade",
@@ -1003,6 +1004,7 @@ export const fr: Strings = {
     clauseExpiresAfter: (count) => `expire ${counted(count, "jour", "jours")} après la signature`,
     clauseProfitShare: (percent, amount) => `${percent} du bénéfice au-delà de ${amount}`,
     clauseWage: (amount) => `${amount} par semaine`,
+    saleShareTitle: (club) => `Dû à ${club} lors de son prochain transfert`,
     moraleTitle:
       "L'état d'esprit général dans le jeu\u00a0: satisfait à 10, plutôt heureux à 11, extrêmement heureux à 15 et 20",
     jadednessTitle:
@@ -1114,6 +1116,8 @@ export const fr: Strings = {
     filters: {
       toggle: "Filtres",
       toggleActive: (count) => `Filtres, ${count} actif${agree(count)}`,
+      nationSecondary: "Inclure aussi la nationalité secondaire",
+      nationSecondaryActive: "Nationalité secondaire incluse",
       clear: "Effacer",
       any: "Tous",
       position: "Poste",
@@ -1255,6 +1259,9 @@ export const fr: Strings = {
     freeze: "Bloquer l'argent",
     freezeNote:
       "Le solde ne baisse pas tant que l'application est ouverte et connectée\u00a0; les revenus comptent toujours",
+    sellOnClauses: "Clauses de revente",
+    sellOnOwed: "Dus au club",
+    sellOnCarried: "Dus à d'autres clubs",
 
     // Stade
     stadium: "Stade",
@@ -1799,6 +1806,7 @@ export const fr: Strings = {
       stadiums: (names) => `Noms de stade\u00a0: ${names}`,
       boosted: (names) => `Boost pour le match\u00a0: ${names}`,
       putBack: (names) => `Boost terminé\u00a0: ${names}`,
+      development: (names) => `Rythme de progression\u00a0: ${names}`,
       putBackTitle: "Attributs remis comme avant",
       more: (count) => `et ${counted(count, "autre", "autres")}`,
       waiting: (count) =>
@@ -2346,6 +2354,7 @@ export const fr: Strings = {
     profitShareTip: "Le club vendeur reçoit cette part de la différence si le prix de revente dépasse le prix payé aujourd’hui.",
     profitShareSummary: (percent: number) => `${percent} % du profit de la revente`,
     profitShareInvalid: "Saisissez une part du profit de 1 à 50 %.",
+    oneShare: "Le jeu ne verse qu'un des deux pourcentages. Videz l'autre pour utiliser celui-ci.",
     arrangeFee: (amount) => `Montant\u00a0: ${amount}, payé par le jeu ce jour-là`,
     arrangeContract: (wage, expires) => `Contrat\u00a0: ${wage} par semaine jusqu'au ${expires}`,
     arrangeDoes: [
@@ -3591,7 +3600,7 @@ export const fr: Strings = {
       longCareer:
         "Plus de retraite prévue, contrat de trois ans de plus au moins, qualités physiques naturelles à 20, " +
         "professionnalisme à 18 au moins.",
-      richClub: "Solde, budget transferts et budgets salariaux au niveau des clubs les plus riches.",
+      richClub: "Solde, budget transferts et budget salarial au niveau des clubs les plus riches.",
       topFacilities: "Les cinq infrastructures à 20.",
     },
     tooOld: (oldest: number) => `Pour les joueurs de ${oldest} ans ou moins`,
@@ -3641,6 +3650,27 @@ export const fr: Strings = {
     offTitle: "Aucun relevé pour cette sauvegarde",
     offText:
       "L'application tient des relevés pour une sauvegarde où vous dirigez un entraîneur, sur une version du jeu dont les données passent ses contrôles.",
+  },
+
+  /** Development speed (see en.ts). */
+  development: {
+    label: "Rythme de progression",
+    normal: "Normal",
+    times: (speed) => `×${speed}`,
+    mixed: "Mixte",
+    title: "Chaque hausse de niveau actuel donnée par le jeu compte autant de fois, jusqu'à PA, appli ouverte",
+    info: {
+      label: "Comment fonctionne le rythme de progression\u00a0?",
+      note:
+        "Quand le jeu augmente le niveau actuel d'un joueur, l'application multiplie la hausse par le rythme, jusqu'à " +
+        "son potentiel. Le jeu la répartit sur ses attributs à sa prochaine étape de progression, environ une fois " +
+        "par mois. Cela agit tant que l'application est ouverte et connectée, et s'en souvient pour cette partie.",
+    },
+    set: (count, speed) => `Rythme de progression ×${speed} pour ${playerCount(count)}`,
+    normalAgain: (count) => `Progression normale pour ${playerCount(count)}`,
+    tagTitle: (speed) => `Progresse ${speed} fois plus vite, application ouverte`,
+    nationLabel: "Rythme de progression de ses joueurs",
+    nationTitle: (count) => `Couvre ${playerCount(count)} de la nation dans le jeu, où qu'ils jouent`,
   },
 
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */
@@ -3711,6 +3741,40 @@ export const fr: Strings = {
     link: "Nouveautés",
     command: "Nouveautés de cette version",
     versions: {
+      "0.5.7": [
+        {
+          title: "FM 27.2.0.",
+          text: "La mise à jour du 9 décembre est reconnue sur Game Pass, Steam et Mac, et tout y fonctionne comme avant.",
+        },
+        {
+          title: "Rythme de progression.",
+          text: "Choisissez ×2, ×3, ×5 ou ×10 pour un joueur dans son onglet Progression, pour une équipe dans son onglet Effectif ou pour les joueurs d'une nation dans le profil de sa sélection. Tant que l'application est ouverte, chaque hausse de leur capacité compte autant de fois.",
+        },
+        {
+          title: "Clauses de revente.",
+          text: "Le contrat d'un joueur montre les parts de sa prochaine vente dues à des clubs, et les finances d'un club celles qui lui sont dues et celles que portent ses joueurs. En préparant un transfert, vous pouvez donner au club vendeur un pourcentage sur la prochaine vente ou sur son profit.",
+        },
+        {
+          title: "Détails du club.",
+          text: "Le profil d'un club montre son affluence, que vous pouvez modifier, ses rivalités, et ses revenus et dépenses poste par poste.",
+        },
+        {
+          title: "Staff.",
+          text: "Empêchez la retraite que le jeu prévoit pour un membre du staff, donnez-lui un poste dans l'une des équipes de jeunes de son club ou changez sa date de naissance. Les noms de l'onglet Staff d'un club ouvrent leur profil, et la modification groupée y couvre tout le staff.",
+        },
+        {
+          title: "Liste des joueurs.",
+          text: "Un filtre Jeunes pépites prêt à l'emploi, un filtre des joueurs générés, la valeur en colonne pour trier et filtrer, et un filtre de nation qui peut aussi chercher la deuxième nationalité. Le profil d'un joueur montre la personnalité que le jeu lui donne.",
+        },
+        {
+          title: "Autres nouveautés.",
+          text: "Changez la règle des remplaçants d'un championnat dans l'onglet Compétitions, voyez le classement mondial et les capitaines des sélections, et utilisez l'application en portugais européen. Le recrutement connaît tous les rôles de l'écran de tactique.",
+        },
+        {
+          title: "Corrections.",
+          text: "La marge salariale du recrutement est le budget salarial qu'il reste au club dans le jeu, ses notes suivent le séparateur décimal de votre langue, et la fenêtre de transfert prévient quand un prêt mènerait un joueur à son troisième club de la saison, ce que le jeu annule.",
+        },
+      ],
       "0.5.6": [
         {
           title: "Aucun licenciement.",

@@ -188,7 +188,7 @@ export function PlayerProfile({ player, version, onClose, comparison, modal }: P
     >
       {details &&
         (shown === "progress" ? (
-          <ProgressTab loaded={progress} panel={panel} />
+          <ProgressTab uid={player.uid} loaded={progress} panel={panel} />
         ) : (
           <ProfileBody details={details} progress={progress?.details} panel={panel} />
         ))}
@@ -400,6 +400,7 @@ function ContractGroup({ details, contract }: { details: PlayerDetails; contract
         clauses={contract.clauses}
         room={details.clauseRoom}
         signed={contract.signed}
+        shares={details.saleShares}
       />
       <ConcernList uid={uid} concerns={contract.concerns} />
     </section>

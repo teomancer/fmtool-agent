@@ -146,6 +146,7 @@ const errors: ErrorTexts = {
   "move.sellOnLayout": () => "Esta versão do jogo não permite dar uma parte da próxima venda.",
   "move.profitShare": () => "Introduza uma percentagem do lucro entre 1 e 50.",
   "move.profitShareLayout": () => "Esta versão do jogo não permite partilhar o lucro da próxima transferência.",
+  "move.bothShares": () => "O jogo paga apenas uma percentagem da próxima transferência: indique a da transferência ou a do lucro, não as duas.",
   "move.outOfRange": (p) => `${p.value} não é um valor válido para ${field(p.field)}: aceita de ${p.min} a ${p.max}.`,
   "loan.end": (p) => `O empréstimo tem de terminar depois da chegada dele e, no máximo, junto com o contrato: de ${dayText(p.earliest)} a ${dayText(p.latest)}.`,
   "loan.noModel": () =>
@@ -621,7 +622,7 @@ export const ptPT: Strings = {
     state_of_development: "Estado de desenvolvimento",
     "finance.balance": "Saldo",
     "finance.transfer_budget": "Orçamento de transferências",
-    "finance.wage_budget": "Orçamento salarial",
+    "finance.wage_budget": "Orçamento salarial (gasto)",
     "finance.total_wage_budget": "Orçamento salarial total",
     "stadium.capacity": "Capacidade do estádio",
     "stadium.name": "Nome do estádio",
@@ -841,6 +842,8 @@ export const ptPT: Strings = {
     clauseProfitShare: (percent: string, amount: string) => `${percent} do lucro acima de ${amount}`,
     /** The wage a clause gives from then on. */
     clauseWage: (amount: string) => `${amount} por semana`,
+    /** Hover text of a share of his next sale that a club is owed, listed with his clauses. */
+    saleShareTitle: (club: string) => `Vai para ${club} na próxima transferência dele`,
     moraleTitle: "Felicidade geral no jogo: satisfeito com 10, um pouco feliz com 11, extremamente feliz com 15 e 20",
     /** Hover text of jadedness, which the profile shows as stored. */
     jadednessTitle:
@@ -975,6 +978,8 @@ export const ptPT: Strings = {
       toggle: "Filtros",
       /** Its name for assistive technology while `count` of the filters are in effect. */
       toggleActive: (count: number) => `Filtros ativos: ${count}`,
+      nationSecondary: "Corresponder também à nacionalidade secundária",
+      nationSecondaryActive: "Nacionalidade secundária incluída",
       clear: "Limpar",
       /** The entry of the position select that is no filter. */
       any: "Qualquer",
@@ -1151,6 +1156,13 @@ export const ptPT: Strings = {
     /** Freezing the club's money, while the game can be written to, and what that does. */
     freeze: "Congelar dinheiro",
     freezeNote: "O saldo não diminui enquanto a app está aberta e ligada; as receitas continuam a valer",
+    /**
+     * The sell-on clauses in the club's finances, as the game's Finances > Clauses page lists them: the shares of
+     * players' next sales the club is owed, and those its own players carry, owed to other clubs.
+     */
+    sellOnClauses: "Cláusulas de venda",
+    sellOnOwed: "Para o clube",
+    sellOnCarried: "Para outros clubes",
 
     // Stadium
     stadium: "Estádio",
@@ -1843,6 +1855,7 @@ export const ptPT: Strings = {
       stadiums: (names: string) => `Nomes de estádios: ${names}`,
       boosted: (names: string) => `Reforço para o jogo: ${names}`,
       putBack: (names: string) => `Fim do reforço: ${names}`,
+      development: (names: string) => `Velocidade de evolução: ${names}`,
       putBackTitle: "Atributos de volta ao que eram",
       /** After the first few names. */
       more: (count: number) => `e mais ${format(count)}`,
@@ -2514,6 +2527,7 @@ export const ptPT: Strings = {
     profitShareTip: "Se a próxima transferência render mais do que a atual, o clube vendedor recebe esta parte da diferença.",
     profitShareSummary: (percent: number) => `${percent}% do lucro da próxima transferência`,
     profitShareInvalid: "Introduza uma percentagem do lucro entre 1 e 50.",
+    oneShare: "O jogo paga apenas uma das duas percentagens: esvazie a outra para usar esta.",
     arrangeFee: (amount: string) => `Valor ${amount}, pago pelo jogo no dia`,
     arrangeContract: (wage: string, expires: string) => `Contrato: ${wage} por semana, até ${expires}`,
     arrangeDoes: [
@@ -3756,7 +3770,7 @@ export const ptPT: Strings = {
       injuryProof: "Propensão a lesões 1, aptidão física 20, resistência de pelo menos 15, lesões curadas.",
       longCareer:
         "Sem reforma planeada, mais três anos de contrato, aptidão física 20, profissionalismo de pelo menos 18.",
-      richClub: "Saldo, orçamento de transferências e orçamentos salariais até o nível dos clubes mais ricos.",
+      richClub: "Saldo, orçamento de transferências e orçamento salarial até o nível dos clubes mais ricos.",
       topFacilities: "As cinco instalações em 20.",
     },
     tooOld: (oldest: number) => `Para jogadores de ${oldest} anos ou menos`,
@@ -3812,6 +3826,27 @@ export const ptPT: Strings = {
    * The command palette (`CommandPalette`): one box that finds players, staff, clubs and the app's commands. The
    * keyboard shortcuts (`shortcuts.ts`) take their key names from here.
    */
+  /** Development speed (see en.ts). */
+  development: {
+    label: "Velocidade de evolução",
+    normal: "Normal",
+    times: (speed: number) => `×${speed}`,
+    mixed: "Misto",
+    title: "Cada aumento de CA dado pelo jogo vale tantas vezes, até à POT, com a app aberta",
+    info: {
+      label: "Como funciona a velocidade de evolução?",
+      note:
+        "Quando o jogo aumenta a capacidade atual de um jogador, a app multiplica o aumento pela velocidade, até ao " +
+        "potencial dele. O jogo distribui-o pelos atributos no passo de evolução seguinte, cerca de uma vez por mês. " +
+        "Funciona com a app aberta e ligada e é memorizado para este jogo gravado.",
+    },
+    set: (count: number, speed: number) => `Velocidade de evolução ×${speed} para ${playerCount(count)}`,
+    normalAgain: (count: number) => `Evolução normal para ${playerCount(count)}`,
+    tagTitle: (speed: number) => `Evolui ${speed} vezes mais depressa com a app aberta`,
+    nationLabel: "Velocidade de evolução dos jogadores",
+    nationTitle: (count: number) => `Vale para ${playerCount(count)} da nação no jogo, onde quer que joguem`,
+  },
+
   palette: {
     button: "Pesquisar",
     title: "Pesquisar ou executar um comando",
@@ -3849,6 +3884,40 @@ export const ptPT: Strings = {
     link: "Novidades",
     command: "Novidades desta versão",
     versions: {
+      "0.5.7": [
+        {
+          title: "FM 27.2.0.",
+          text: "A atualização de 9 de dezembro é reconhecida no Game Pass, no Steam e no Mac, e tudo funciona nela como antes.",
+        },
+        {
+          title: "Velocidade de evolução.",
+          text: "Escolha ×2, ×3, ×5 ou ×10 para um jogador no separador Evolução, para uma equipa no separador Plantel ou para os jogadores de um país no perfil da sua seleção: enquanto a aplicação estiver aberta, cada subida da habilidade deles conta esse número de vezes.",
+        },
+        {
+          title: "Cláusulas de venda.",
+          text: "O contrato de um jogador mostra as percentagens da próxima transferência devidas a outros clubes, e as finanças de um clube as que tem a receber e as que os seus jogadores têm. Ao preparar uma transferência, pode dar ao clube vendedor uma percentagem da próxima transferência ou do lucro.",
+        },
+        {
+          title: "Detalhes do clube.",
+          text: "O perfil de um clube mostra a assistência, que pode alterar, as rivalidades e as receitas e despesas rubrica a rubrica.",
+        },
+        {
+          title: "Equipa técnica.",
+          text: "Impeça a reforma que o jogo planeia para um membro da equipa técnica, dê-lhe um cargo numa das equipas de formação do clube ou altere a data de nascimento. Os nomes no separador Equipa técnica de um clube abrem o perfil, e a Edição em massa aí abrange toda a equipa técnica.",
+        },
+        {
+          title: "Lista de jogadores.",
+          text: "Um filtro pronto de Prodígios, um filtro de jogadores gerados, o valor como coluna para ordenar e filtrar e um filtro de país que também pode procurar a segunda nacionalidade. O perfil de um jogador mostra a personalidade que o jogo lhe dá.",
+        },
+        {
+          title: "Mais novidades.",
+          text: "Altere a regra de substituições de uma liga no separador Competições, veja o ranking mundial e os capitães das seleções e use a aplicação em português europeu. A Observação conhece todas as funções do ecrã de táticas.",
+        },
+        {
+          title: "Correções.",
+          text: "A margem salarial da Observação é o orçamento salarial que resta ao clube no jogo, as avaliações usam o separador decimal do seu idioma e a janela de transferência avisa quando um empréstimo levaria um jogador ao terceiro clube da época, o que o jogo cancela.",
+        },
+      ],
       "0.5.6": [
         {
           title: "Imune a despedimento.",

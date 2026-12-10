@@ -313,6 +313,7 @@ const errors: ErrorTexts = {
   "move.sellOnLayout": () => "Esta versión del juego no admite un porcentaje de la próxima venta.",
   "move.profitShare": () => "Introduce un porcentaje de beneficio del 1 al 50.",
   "move.profitShareLayout": () => "Esta versión del juego no admite un porcentaje del beneficio de la reventa.",
+  "move.bothShares": () => "El juego paga un solo porcentaje de la próxima venta: indica el de la venta o el de los beneficios, no ambos.",
   "move.outOfRange": (p) => `${p.value} no es un valor válido para ${field(p.field)}: admite de ${p.min} a ${p.max}.`,
   "move.changed": () => `El juego ha cambiado esa memoria desde entonces; ${reload}.`,
   "move.notApplied": () => "Se escribió en la memoria, pero al releerla dio otra cosa.",
@@ -717,7 +718,7 @@ export const es: Strings = {
     state_of_development: "Estado de desarrollo",
     "finance.balance": "Saldo",
     "finance.transfer_budget": "Presupuesto de fichajes",
-    "finance.wage_budget": "Presupuesto salarial",
+    "finance.wage_budget": "Presupuesto salarial (gasto)",
     "finance.total_wage_budget": "Presupuesto salarial total",
     "stadium.capacity": "Aforo del estadio",
     "stadium.name": "Nombre del estadio",
@@ -912,6 +913,7 @@ export const es: Strings = {
       days === 1 ? "vence 1 día después de la firma" : `vence ${format(days)} días después de la firma`,
     clauseProfitShare: (percent, amount) => `${percent} del beneficio por encima de ${amount}`,
     clauseWage: (amount) => `${amount} a la semana`,
+    saleShareTitle: (club) => `Para ${club} en su próximo traspaso`,
     moraleTitle:
       "La felicidad general en el juego: satisfecho con 10, algo feliz con 11, extremadamente feliz con 15 y 20",
     jadednessTitle:
@@ -1028,6 +1030,8 @@ export const es: Strings = {
     filters: {
       toggle: "Filtros",
       toggleActive: (count) => (count === 1 ? "Filtros, 1 activo" : `Filtros, ${count} activos`),
+      nationSecondary: "Coincidir también la nacionalidad secundaria",
+      nationSecondaryActive: "Nacionalidad secundaria incluida",
       clear: "Borrar",
       any: "Cualquiera",
       position: "Posición",
@@ -1169,6 +1173,9 @@ export const es: Strings = {
     noFinances: "FM solo guarda las finanzas de los clubes de las ligas en juego.",
     freeze: "Congelar el dinero",
     freezeNote: "El saldo no baja mientras la aplicación esté abierta y conectada; los ingresos siguen contando",
+    sellOnClauses: "Cláusulas de próxima venta",
+    sellOnOwed: "Para el club",
+    sellOnCarried: "Para otros clubes",
 
     // Estadio
     stadium: "Estadio",
@@ -1705,6 +1712,7 @@ export const es: Strings = {
       stadiums: (names) => `Nombres de estadio: ${names}`,
       boosted: (names) => `Potenciados para el partido: ${names}`,
       putBack: (names) => `Fin de la potenciación: ${names}`,
+      development: (names) => `Ritmo de progresión: ${names}`,
       putBackTitle: "Atributos de vuelta a como eran",
       more: (count) => `y ${format(count)} más`,
       waiting: (count) =>
@@ -2257,6 +2265,7 @@ export const es: Strings = {
     profitShareTip: "El club vendedor recibe esta parte de la diferencia si el próximo traspaso supera el precio actual.",
     profitShareSummary: (percent: number) => `${percent} % del beneficio del próximo traspaso`,
     profitShareInvalid: "Introduce un porcentaje de beneficio del 1 al 50.",
+    oneShare: "El juego paga solo uno de los dos porcentajes: vacía el otro para usar este.",
     arrangeFee: (amount) => `Precio ${amount}, que paga el juego ese día`,
     arrangeContract: (wage, expires) => `Contrato: ${wage} a la semana hasta el ${expires}`,
     arrangeDoes: [
@@ -3488,7 +3497,7 @@ export const es: Strings = {
       longCareer:
         "Sin retirada prevista, contrato de al menos tres años más, recuperación física a 20, profesionalidad a 18 " +
         "como mínimo.",
-      richClub: "Saldo, presupuesto de fichajes y presupuestos salariales al nivel de los clubes más ricos.",
+      richClub: "Saldo, presupuesto de fichajes y presupuesto salarial al nivel de los clubes más ricos.",
       topFacilities: "Las cinco instalaciones a 20.",
     },
     tooOld: (oldest: number) => `Para jugadores de ${oldest} años o menos`,
@@ -3537,6 +3546,27 @@ export const es: Strings = {
     offTitle: "No hay registros para esta partida",
     offText:
       "La aplicación guarda registros en las partidas en las que controlas a un entrenador y en las versiones del juego cuyos datos superan sus comprobaciones.",
+  },
+
+  /** Development speed (see en.ts). */
+  development: {
+    label: "Ritmo de progresión",
+    normal: "Normal",
+    times: (speed) => `×${speed}`,
+    mixed: "Mixto",
+    title: "Cada subida de habilidad actual que da el juego cuenta tantas veces, hasta HP, con la app abierta",
+    info: {
+      label: "¿Cómo funciona el ritmo de progresión?",
+      note:
+        "Cuando el juego sube la habilidad actual de un jugador, la app multiplica la subida por el ritmo, hasta su " +
+        "potencial. El juego la reparte entre sus atributos en su siguiente paso de progresión, cada mes más o menos. " +
+        "Funciona con la app abierta y conectada, y se recuerda para esta partida.",
+    },
+    set: (count, speed) => `Ritmo de progresión ×${speed} para ${entityCount("player", count)}`,
+    normalAgain: (count) => `Progresión normal para ${entityCount("player", count)}`,
+    tagTitle: (speed) => `Progresa ${speed} veces más rápido con la app abierta`,
+    nationLabel: "Ritmo de progresión de sus jugadores",
+    nationTitle: (count) => `Abarca a ${entityCount("player", count)} de la nación en el juego, juegue donde juegue`,
   },
 
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */
@@ -3606,6 +3636,40 @@ export const es: Strings = {
     link: "Novedades",
     command: "Novedades de esta versión",
     versions: {
+      "0.5.7": [
+        {
+          title: "FM 27.2.0.",
+          text: "La actualización del 9 de diciembre se reconoce en Game Pass, Steam y Mac, y todo funciona en ella como antes.",
+        },
+        {
+          title: "Ritmo de progresión.",
+          text: "Elige ×2, ×3, ×5 o ×10 para un jugador en su pestaña Progresión, para un equipo en su pestaña Plantilla o para los jugadores de un país en el perfil de su selección: mientras la aplicación está abierta, cada subida de su habilidad cuenta esas veces.",
+        },
+        {
+          title: "Cláusulas de próxima venta.",
+          text: "El contrato de un jugador muestra los porcentajes de su próxima venta que se deben a otros clubes, y las finanzas de un club, los que se le deben y los que llevan sus jugadores. Al preparar un traspaso, puedes dar al club vendedor un porcentaje de la próxima venta o de sus beneficios.",
+        },
+        {
+          title: "Datos del club.",
+          text: "El perfil de un club muestra su asistencia, que puedes cambiar, sus rivalidades y sus ingresos y gastos partida por partida.",
+        },
+        {
+          title: "Personal.",
+          text: "Evita la retirada que el juego planea para un miembro del personal, dale un puesto en uno de los equipos juveniles de su club o cambia su fecha de nacimiento. Los nombres de la pestaña Personal de un club abren su perfil, y la edición masiva de allí abarca a todo el personal.",
+        },
+        {
+          title: "Lista de jugadores.",
+          text: "Un filtro listo de Promesas, un filtro de jugadores generados, el valor como columna para ordenar y filtrar, y un filtro de país que también busca la segunda nacionalidad. El perfil de un jugador muestra la personalidad que le da el juego.",
+        },
+        {
+          title: "Otras novedades.",
+          text: "Cambia la regla de suplentes de una liga en la pestaña Competiciones, consulta el ranking mundial y los capitanes de las selecciones y usa la aplicación en portugués de Portugal. Ojeo conoce todos los roles de la pantalla de tácticas.",
+        },
+        {
+          title: "Correcciones.",
+          text: "El margen salarial de Ojeo es el presupuesto salarial que le queda al club en el juego, sus valoraciones usan el separador decimal de tu idioma, y el diálogo de traspaso avisa cuando una cesión llevaría a un jugador a su tercer club de la temporada, que el juego anula.",
+        },
+      ],
       "0.5.6": [
         {
           title: "No destituible.",

@@ -168,6 +168,7 @@ const errors: ErrorTexts = {
   "move.sellOnLayout": () => "此游戏版本不支持下次出售分成。",
   "move.profitShare": () => "请输入 1 到 50 之间的利润分成百分比。",
   "move.profitShareLayout": () => "此游戏版本不支持下次出售的利润分成。",
+  "move.bothShares": () => "游戏只会支付一种下次出售分成：请填写下次出售的百分比或利润百分比，不要两者都填。",
   "move.outOfRange": (p) => `${p.value} 不是有效的${field(p.field)}；取值范围为 ${p.min}–${p.max}。`,
   "export.failed": (p) => `无法写入文件：${p.reason}`,
   "export.notAllowed": (p) =>
@@ -734,7 +735,7 @@ export const zhCN: Strings = {
     state_of_development: "发展状况",
     "finance.balance": "余额",
     "finance.transfer_budget": "转会预算",
-    "finance.wage_budget": "工资预算",
+    "finance.wage_budget": "工资预算（支出）",
     "finance.total_wage_budget": "总工资预算",
     "stadium.capacity": "球场容量",
     "stadium.name": "球场名称",
@@ -947,6 +948,8 @@ export const zhCN: Strings = {
     clauseProfitShare: (percent: string, amount: string) => `超过 ${amount} 的利润部分中，${percent}`,
     /** The wage a clause gives from then on. */
     clauseWage: (amount: string) => `每周 ${amount}`,
+    /** Hover text of a share of his next sale that a club is owed, listed with his clauses. */
+    saleShareTitle: (club: string) => `下次转会时归${club}所有`,
     moraleTitle: "游戏中的整体满意度：10 为满意，11 为略感开心，15 和 20 为非常开心",
     /** Hover text of jadedness, which the profile shows as stored. */
     jadednessTitle: "球员因比赛累积的疲劳；-500 表示完全恢复，数值越高越需要休息",
@@ -1076,6 +1079,8 @@ export const zhCN: Strings = {
       toggle: "筛选",
       /** Its name for assistive technology while `count` of the filters are in effect. */
       toggleActive: (count: number) => `筛选，已启用 ${count} 项`,
+      nationSecondary: "同时匹配第二国籍",
+      nationSecondaryActive: "已包含第二国籍",
       clear: "清除",
       /** The entry of the position select that is no filter. */
       any: "不限",
@@ -1251,6 +1256,13 @@ export const zhCN: Strings = {
     /** Freezing the club's money, while the game can be written to, and what that does. */
     freeze: "锁定资金",
     freezeNote: "应用保持打开并连接时，俱乐部余额不会减少；收入仍会正常计入。",
+    /**
+     * The sell-on clauses in the club's finances, as the game's Finances > Clauses page lists them: the shares of
+     * players' next sales the club is owed, and those its own players carry, owed to other clubs.
+     */
+    sellOnClauses: "附属条款",
+    sellOnOwed: "本俱乐部应得",
+    sellOnCarried: "其他俱乐部应得",
 
     // Stadium
     stadium: "球场",
@@ -1806,6 +1818,7 @@ export const zhCN: Strings = {
       stadiums: (names: string) => `球场名称：${names}`,
       boosted: (names: string) => `为比赛强化：${names}`,
       putBack: (names: string) => `强化结束：${names}`,
+      development: (names: string) => `成长速度：${names}`,
       putBackTitle: "属性已恢复原样",
       /** After the first few names. */
       more: (count: number) => `以及另外 ${format(count)} 项`,
@@ -2431,6 +2444,7 @@ export const zhCN: Strings = {
     profitShareTip: "如果下次转会费高于本次，原俱乐部将按这一比例分得差额。",
     profitShareSummary: (percent: number) => `下次出售利润的 ${percent}%`,
     profitShareInvalid: "请输入 1 到 50 之间的利润分成百分比。",
+    oneShare: "游戏只会支付两种分成中的一种：清空另一项后才能填写此项。",
     arrangeFee: (amount: string) => `转会费 ${amount}，当天由游戏支付`,
     arrangeContract: (wage: string, expires: string) => `合同：周薪 ${wage}，到期日 ${expires}`,
     arrangeDoes: [
@@ -3786,6 +3800,25 @@ export const zhCN: Strings = {
       "只有存档里有你操控的主教练，并且游戏版本的数据通过了应用的检查时，应用才会保存记录。",
   },
 
+  /** Development speed (see en.ts). */
+  development: {
+    label: "成长速度",
+    normal: "正常",
+    times: (speed: number) => `×${speed}`,
+    mixed: "不一致",
+    title: "游戏给予的每次当前能力提升按此倍数计算，上限为PA，仅在应用打开时有效",
+    info: {
+      label: "成长速度如何运作？",
+      note:
+        "游戏提升球员的当前能力时，应用会把提升幅度乘以该速度，上限为其潜力。游戏会在其下一次成长结算时（约每月一次）分配到各项属性。仅在应用打开并连接时有效，并记录在当前存档中。",
+    },
+    set: (count: number, speed: number) => `已将${playerCount(count)}的成长速度设为 ×${speed}`,
+    normalAgain: (count: number) => `${playerCount(count)}已恢复正常成长`,
+    tagTitle: (speed: number) => `应用打开期间成长速度为 ${speed} 倍`,
+    nationLabel: "其球员的成长速度",
+    nationTitle: (count: number) => `涵盖游戏中该国的${playerCount(count)}，无论效力何处`,
+  },
+
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */
   palette: {
     button: "搜索",
@@ -3852,6 +3885,40 @@ export const zhCN: Strings = {
     link: "新功能",
     command: "此版本的新功能",
     versions: {
+      "0.5.7": [
+        {
+          title: "FM 27.2.0：",
+          text: "已支持 Game Pass、Steam 和 Mac 上的 12 月 9 日更新，一切功能照常可用。",
+        },
+        {
+          title: "成长速度：",
+          text: "可在球员的“成长”标签、球队的“阵容”标签或国家队资料中为球员、球队或一国球员选择 ×2、×3、×5 或 ×10：应用打开期间，他们能力的每次提升都会按该倍数计算。",
+        },
+        {
+          title: "附属条款：",
+          text: "球员合同会显示其下次出售时应付给其他俱乐部的分成，俱乐部财务会显示它应得的分成和其球员背负的分成。安排转会时，可以给卖方俱乐部设定下次出售的百分比或利润百分比。",
+        },
+        {
+          title: "俱乐部详情：",
+          text: "俱乐部资料会显示上座人数（可修改）、竞争对手，以及逐项的收入和支出。",
+        },
+        {
+          title: "职员：",
+          text: "可以阻止游戏为职员安排的退役，为其安排所在俱乐部青年队的职务，或修改其出生日期。俱乐部“职员”标签中的名字可打开其资料，那里的批量编辑覆盖全部职员。",
+        },
+        {
+          title: "球员列表：",
+          text: "新增现成的“妖人”筛选、新生成球员筛选、可排序和筛选的身价列，以及可匹配第二国籍的国籍筛选。球员资料会显示游戏赋予他的性格。",
+        },
+        {
+          title: "其他新功能：",
+          text: "可在“赛事”标签中修改联赛的替补规则，查看国家队的世界排名和队长，并可使用葡萄牙语（葡萄牙）界面。球探现已识别战术界面中的所有角色。",
+        },
+        {
+          title: "修正：",
+          text: "球探中的工资空间改为游戏中剩余的工资预算，评分使用所选语言的小数点符号；转会对话框会在租借将让球员在一个赛季内去到第三家俱乐部（游戏会取消）时给出提示。",
+        },
+      ],
       "0.5.6": [
         {
           title: "不可解雇：",

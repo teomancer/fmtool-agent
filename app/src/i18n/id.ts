@@ -174,6 +174,7 @@ const errors: ErrorTexts = {
   "move.sellOnLayout": () => "Versi game ini tidak mendukung bagian dari penjualan berikutnya.",
   "move.profitShare": () => "Masukkan persentase keuntungan dari 1 hingga 50.",
   "move.profitShareLayout": () => "Versi game ini tidak mendukung bagi hasil keuntungan penjualan berikutnya.",
+  "move.bothShares": () => "Game hanya membayar satu bagian dari penjualan berikutnya: isi persentase penjualan atau persentase keuntungan, bukan keduanya.",
   "move.outOfRange": (p) => `${p.value} bukan nilai ${field(p.field)} yang valid: harus dari ${p.min} sampai ${p.max}.`,
   "move.changed": () => `Game sudah mengubah memori ini sejak itu; ${reload}.`,
   "move.notApplied": () => "Sudah ditulis ke memori, tetapi yang terbaca kembali berbeda.",
@@ -690,7 +691,7 @@ export const id: Strings = {
     state_of_development: "Tingkat perkembangan",
     "finance.balance": "Saldo",
     "finance.transfer_budget": "Anggaran transfer",
-    "finance.wage_budget": "Anggaran gaji",
+    "finance.wage_budget": "Anggaran gaji (pengeluaran)",
     "finance.total_wage_budget": "Total anggaran gaji",
     "stadium.capacity": "Kapasitas stadion",
     "stadium.name": "Nama stadion",
@@ -879,6 +880,7 @@ export const id: Strings = {
     clauseExpiresAfter: (days: number) => `berakhir ${format(days)} hari setelah tanda tangan`,
     clauseProfitShare: (percent: string, amount: string) => `${percent} dari laba di atas ${amount}`,
     clauseWage: (amount: string) => `${amount} per minggu`,
+    saleShareTitle: (club: string) => `Dibayarkan kepada ${club} pada transfer berikutnya`,
     moraleTitle: "Kebahagiaan keseluruhan di game: puas di 10, sedikit senang di 11, sangat senang di 15 dan 20",
     jadednessTitle:
       "Seberapa letih dia karena bermain: -500 berarti sepenuhnya segar, dan makin tinggi, makin dia butuh istirahat",
@@ -985,6 +987,8 @@ export const id: Strings = {
     filters: {
       toggle: "Filter",
       toggleActive: (count: number) => `Filter, ${count} aktif`,
+      nationSecondary: "Cocokkan juga kewarganegaraan kedua",
+      nationSecondaryActive: "Kewarganegaraan kedua disertakan",
       clear: "Hapus",
       any: "Apa pun",
       position: "Posisi",
@@ -1121,6 +1125,9 @@ export const id: Strings = {
     noFinances: "FM hanya menyimpan keuangan klub di liga yang dimainkan.",
     freeze: "Bekukan uang",
     freezeNote: "Saldo tidak turun selama aplikasi terbuka dan terhubung; pemasukan tetap dihitung",
+    sellOnClauses: "Klausul jual kembali",
+    sellOnOwed: "Untuk klub ini",
+    sellOnCarried: "Untuk klub lain",
 
     stadium: "Stadion",
     capacity: "Kapasitas",
@@ -1650,6 +1657,7 @@ export const id: Strings = {
       stadiums: (names: string) => `Nama stadion: ${names}`,
       boosted: (names: string) => `Diperkuat untuk laga: ${names}`,
       putBack: (names: string) => `Penguatan selesai: ${names}`,
+      development: (names: string) => `Kecepatan perkembangan: ${names}`,
       putBackTitle: "Atribut kembali seperti semula",
       more: (count: number) => `dan ${format(count)} lainnya`,
       waiting: (count: number) =>
@@ -2155,6 +2163,7 @@ export const id: Strings = {
     profitShareTip: "Klub penjual mendapat bagian ini dari kelebihan harga jual berikutnya atas harga sekarang.",
     profitShareSummary: (percent: number) => `${percent}% dari keuntungan penjualan berikutnya`,
     profitShareInvalid: "Masukkan persentase keuntungan dari 1 hingga 50.",
+    oneShare: "Game hanya membayar salah satu dari dua persentase: kosongkan yang lain untuk memakai yang ini.",
     arrangeFee: (amount: string) => `Biaya ${amount}, dibayar game pada hari itu`,
     arrangeContract: (wage: string, expires: string) => `Kontrak: ${wage} per minggu sampai ${expires}`,
     arrangeDoes: [
@@ -3376,6 +3385,27 @@ export const id: Strings = {
       "Aplikasi menyimpan catatan untuk simpanan yang memiliki manajer Anda, pada versi permainan yang datanya lolos pemeriksaan aplikasi.",
   },
 
+  /** Development speed (see en.ts). */
+  development: {
+    label: "Kecepatan perkembangan",
+    normal: "Normal",
+    times: (speed: number) => `×${speed}`,
+    mixed: "Campuran",
+    title: "Setiap kenaikan CA dari game dihitung sekian kali, hingga PA, selama aplikasi terbuka",
+    info: {
+      label: "Bagaimana kecepatan perkembangan bekerja?",
+      note:
+        "Saat game menaikkan kemampuan saat ini seorang pemain, aplikasi mengalikan kenaikan itu dengan kecepatan, " +
+        "hingga potensinya. Game membaginya ke atribut pada langkah perkembangan berikutnya, sekitar sebulan sekali. " +
+        "Ini bekerja selama aplikasi terbuka dan terhubung, dan diingat untuk save ini.",
+    },
+    set: (count: number, speed: number) => `Kecepatan perkembangan ×${speed} untuk ${playerCount(count)}`,
+    normalAgain: (count: number) => `Perkembangan normal untuk ${playerCount(count)}`,
+    tagTitle: (speed: number) => `Berkembang ${speed} kali lebih cepat selama aplikasi terbuka`,
+    nationLabel: "Kecepatan perkembangan pemainnya",
+    nationTitle: (count: number) => `Mencakup ${playerCount(count)} negara ini di game, di mana pun mereka bermain`,
+  },
+
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */
   palette: {
     button: "Cari",
@@ -3443,6 +3473,40 @@ export const id: Strings = {
     link: "Yang baru",
     command: "Yang baru di versi ini",
     versions: {
+      "0.5.7": [
+        {
+          title: "FM 27.2.0.",
+          text: "Pembaruan 9 Desember dikenali di Game Pass, Steam, dan Mac, dan semuanya berjalan seperti sebelumnya.",
+        },
+        {
+          title: "Kecepatan perkembangan.",
+          text: "Pilih ×2, ×3, ×5, atau ×10 untuk pemain di tab Perkembangan, untuk tim di tab Skuad, atau untuk pemain suatu negara di profil tim nasionalnya: selama aplikasi terbuka, setiap kenaikan kemampuan mereka dihitung sebanyak itu.",
+        },
+        {
+          title: "Klausul jual kembali.",
+          text: "Kontrak pemain menunjukkan bagian dari penjualan berikutnya yang menjadi hak klub lain, dan keuangan klub menunjukkan bagian yang menjadi haknya serta yang dibawa pemainnya. Saat mengatur transfer, kamu bisa memberi klub penjual persentase penjualan berikutnya atau keuntungannya.",
+        },
+        {
+          title: "Detail klub.",
+          text: "Profil klub menunjukkan jumlah penonton (bisa kamu ubah), rivalitasnya, serta pemasukan dan pengeluarannya per pos.",
+        },
+        {
+          title: "Staf.",
+          text: "Cegah pensiun yang direncanakan game untuk anggota staf, beri dia tugas di salah satu tim muda klubnya, atau ubah tanggal lahirnya. Nama di tab Staf klub membuka profilnya, dan Edit massal di sana mencakup seluruh staf.",
+        },
+        {
+          title: "Daftar pemain.",
+          text: "Filter Wonderkid siap pakai, filter newgen, nilai sebagai kolom yang bisa diurutkan dan difilter, dan filter negara yang juga bisa mencocokkan kewarganegaraan kedua. Profil pemain menunjukkan kepribadian yang diberikan game kepadanya.",
+        },
+        {
+          title: "Hal baru lainnya.",
+          text: "Ubah aturan pemain pengganti sebuah liga di tab Kompetisi, lihat peringkat dunia dan kapten tim nasional, dan gunakan aplikasi dalam bahasa Portugis Eropa. Pemanduan Bakat mengenal semua peran di layar taktik.",
+        },
+        {
+          title: "Perbaikan.",
+          text: "Sisa ruang gaji di Pemanduan Bakat kini adalah anggaran gaji yang tersisa di game, penilaiannya memakai pemisah desimal bahasamu, dan dialog transfer memberi tahu jika peminjaman akan membawa pemain ke klub ketiganya dalam semusim, yang dibatalkan game.",
+        },
+      ],
       "0.5.6": [
         {
           title: "Tidak Bisa Dipecat.",

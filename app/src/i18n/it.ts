@@ -340,6 +340,7 @@ const errors: ErrorTexts = {
   "move.sellOnLayout": () => "Questa versione del gioco non supporta la percentuale sulla prossima cessione.",
   "move.profitShare": () => "Inserisci una percentuale sul guadagno da 1 a 50.",
   "move.profitShareLayout": () => "Questa versione del gioco non supporta la quota sul guadagno della prossima cessione.",
+  "move.bothShares": () => "Il gioco paga una sola percentuale sulla prossima cessione: indica quella sul totale o quella sul guadagno, non entrambe.",
   "move.outOfRange": (p) => `${p.value} non è un valore valido per ${field(p.field)}: accetta da ${p.min} a ${p.max}.`,
   "move.changed": () => `Il gioco ha cambiato quella memoria nel frattempo; ${reload}.`,
   "move.notApplied": () => "La memoria è stata scritta, ma rileggendola contiene altro.",
@@ -759,7 +760,7 @@ export const it: Strings = {
     state_of_development: "Stato di sviluppo",
     "finance.balance": "Saldo",
     "finance.transfer_budget": "Budget trasferimenti",
-    "finance.wage_budget": "Budget stipendi",
+    "finance.wage_budget": "Budget stipendi (spesa)",
     "finance.total_wage_budget": "Budget stipendi complessivo",
     "stadium.capacity": "Capienza dello stadio",
     "stadium.name": "Nome dello stadio",
@@ -957,6 +958,7 @@ export const it: Strings = {
       days === 1 ? "scade 1 giorno dopo la firma" : `scade ${format(days)} giorni dopo la firma`,
     clauseProfitShare: (percent, amount) => `${percent} del guadagno oltre ${amount}`,
     clauseWage: (amount) => `${amount} a settimana`,
+    saleShareTitle: (club) => `Spetta a ${club} al suo prossimo trasferimento`,
     moraleTitle:
       "La felicità complessiva nel gioco: soddisfatto a 10, abbastanza felice a 11, estremamente felice a 15 e 20",
     jadednessTitle:
@@ -1069,6 +1071,8 @@ export const it: Strings = {
     filters: {
       toggle: "Filtri",
       toggleActive: (count) => `Filtri, ${count} attiv${masculine(count)}`,
+      nationSecondary: "Considera anche la seconda nazionalità",
+      nationSecondaryActive: "Seconda nazionalità inclusa",
       clear: "Azzera",
       any: "Qualsiasi",
       position: "Ruolo",
@@ -1209,6 +1213,9 @@ export const it: Strings = {
     noFinances: "FM tiene le finanze solo per le società dei campionati in gioco.",
     freeze: "Congela il denaro",
     freezeNote: "Il saldo non cala finché l'app è aperta e connessa; le entrate contano lo stesso",
+    sellOnClauses: "Percentuali sulla prossima cessione",
+    sellOnOwed: "Spettano al club",
+    sellOnCarried: "Spettano ad altri club",
 
     // Stadio
     stadium: "Stadio",
@@ -1748,6 +1755,7 @@ export const it: Strings = {
       stadiums: (names) => `Nomi degli stadi: ${names}`,
       boosted: (names) => `Potenziati per la partita: ${names}`,
       putBack: (names) => `Potenziamento finito: ${names}`,
+      development: (names) => `Ritmo di sviluppo: ${names}`,
       putBackTitle: "Attributi tornati com'erano",
       more: (count) => `e altri ${format(count)}`,
       waiting: (count) =>
@@ -2284,6 +2292,7 @@ export const it: Strings = {
     profitShareTip: "Se il prossimo prezzo supera quello attuale, il club cedente riceve questa quota della differenza.",
     profitShareSummary: (percent: number) => `${percent}% del guadagno sulla prossima cessione`,
     profitShareInvalid: "Inserisci una percentuale sul guadagno da 1 a 50.",
+    oneShare: "Il gioco paga solo una delle due percentuali: svuota l'altra per usare questa.",
     arrangeFee: (amount) => `Costo ${amount}, pagato dal gioco quel giorno`,
     arrangeContract: (wage, expires) => `Contratto: ${wage} a settimana fino al ${expires}`,
     arrangeDoes: [
@@ -3557,6 +3566,27 @@ export const it: Strings = {
       "L'app tiene le registrazioni per un salvataggio in cui controlli un allenatore, su una versione del gioco i cui dati superano i suoi controlli.",
   },
 
+  /** Development speed (see en.ts). */
+  development: {
+    label: "Ritmo di sviluppo",
+    normal: "Normale",
+    times: (speed) => `×${speed}`,
+    mixed: "Misto",
+    title: "Ogni aumento di AA dato dal gioco conta altrettante volte, fino ad AP, con l'app aperta",
+    info: {
+      label: "Come funziona il ritmo di sviluppo?",
+      note:
+        "Quando il gioco aumenta l'abilità attuale di un giocatore, l'app moltiplica l'aumento per il ritmo, fino al " +
+        "suo potenziale. Il gioco lo distribuisce sui suoi attributi al successivo passo di sviluppo, circa una volta " +
+        "al mese. Funziona con l'app aperta e collegata e viene ricordato per questo salvataggio.",
+    },
+    set: (count, speed) => `Ritmo di sviluppo ×${speed} per ${playerCount(count)}`,
+    normalAgain: (count) => `Sviluppo normale per ${playerCount(count)}`,
+    tagTitle: (speed) => `Si sviluppa ${speed} volte più in fretta con l'app aperta`,
+    nationLabel: "Ritmo di sviluppo dei suoi giocatori",
+    nationTitle: (count) => `Riguarda ${playerCount(count)} della nazione nel gioco, ovunque giochino`,
+  },
+
   /** The command palette and the names of the keys in the keyboard shortcuts (see en.ts). */
   palette: {
     button: "Cerca",
@@ -3625,6 +3655,40 @@ export const it: Strings = {
     link: "Novità",
     command: "Novità di questa versione",
     versions: {
+      "0.5.7": [
+        {
+          title: "FM 27.2.0.",
+          text: "L'aggiornamento del 9 dicembre è riconosciuto su Game Pass, Steam e Mac, e tutto funziona come prima.",
+        },
+        {
+          title: "Ritmo di sviluppo.",
+          text: "Scegli ×2, ×3, ×5 o ×10 per un giocatore nella sua scheda Sviluppo, per una squadra nella scheda Rosa o per i giocatori di una nazione nel profilo della sua nazionale: finché l'app è aperta, ogni aumento della loro abilità conta altrettante volte.",
+        },
+        {
+          title: "Percentuali sulla prossima cessione.",
+          text: "Il contratto di un giocatore mostra le percentuali della sua prossima cessione dovute ad altri club, e le finanze di un club quelle che gli spettano e quelle che portano i suoi giocatori. Quando organizzi un trasferimento, puoi dare al club che vende una percentuale sulla prossima cessione o sul guadagno.",
+        },
+        {
+          title: "Dettagli del club.",
+          text: "Il profilo di un club mostra gli spettatori, che puoi modificare, le rivalità e gli incassi e le spese voce per voce.",
+        },
+        {
+          title: "Staff.",
+          text: "Evita il ritiro che il gioco prevede per un membro dello staff, dagli un incarico in una delle squadre giovanili del suo club o cambia la sua data di nascita. I nomi nella scheda Staff di un club aprono il profilo, e la Modifica multipla da lì riguarda tutto lo staff.",
+        },
+        {
+          title: "Lista giocatori.",
+          text: "Un filtro Wonderkid pronto, un filtro dei giocatori generati, il valore come colonna da ordinare e filtrare e un filtro per nazione che può includere la seconda nazionalità. Il profilo di un giocatore mostra la personalità che gli dà il gioco.",
+        },
+        {
+          title: "Altre novità.",
+          text: "Cambia la regola delle sostituzioni di un campionato nella scheda Competizioni, guarda la classifica mondiale e i capitani delle nazionali e usa l'app in portoghese europeo. Gli osservatori conoscono tutti i ruoli della schermata tattica.",
+        },
+        {
+          title: "Correzioni.",
+          text: "Il margine stipendi degli Osservatori è il budget stipendi che resta al club nel gioco, le valutazioni usano il separatore decimale della tua lingua, e la finestra di trasferimento avvisa quando un prestito porterebbe un giocatore al terzo club della stagione, cosa che il gioco annulla.",
+        },
+      ],
       "0.5.6": [
         {
           title: "Non licenziabile.",

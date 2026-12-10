@@ -193,7 +193,17 @@ export interface Refrozen {
   boosted: string[];
   /** The players whose attributes went back as they were, the day of their boost being over. */
   putBack: string[];
+  /** The players whose development is sped up again (see `set_development_speed`). */
+  development: string[];
   waiting: number;
+}
+
+
+/** How the players of a nation develop (see `nation_development`): how many the lists hold, and how many of them have
+ * each development speed the app gives, by speed; those at the game's own pace are left out. */
+export interface NationDevelopment {
+  players: number;
+  speeds: Record<string, number>;
 }
 
 /** What freezing a player holds: his attributes, his energy and match sharpness ("fitness"), or his position ratings. */
@@ -891,6 +901,8 @@ export interface PersonFilter {
 export interface PlayerFilter extends PersonFilter {
   /** A position key (gk, sw, dl, dc, dr, dm, ml, mc, mr, aml, amc, amr, st, wbl, wbr); rated 15+ there. */
   position?: string;
+  /** Also matches part of a secondary nationality's name; with no `nation` it changes nothing. */
+  nationSecondary?: boolean;
   /** Inclusive bounds on known transfer values, in pounds. */
   minValue?: number;
   maxValue?: number;
@@ -1085,6 +1097,37 @@ export interface PlayerDetails extends PlayerSummary {
   loan: LoanDetails | null;
   /** The club he left when he last moved, and the day; null where the editor does not read it. */
   lastClub: { uid: number; name: string | null; left: FmDate | null } | null;
+  /**
+   * The shares of his next sale that clubs are owed, the sell-on clauses of the game's Finances > Clauses page; null
+   * where the editor cannot read them on this version of the game.
+   */
+  saleShares: SaleShare[] | null;
+}
+
+/** A share of a player's next sale that a club is owed: the game pays it to the club when he is next sold. */
+export interface SaleShare {
+  playerUid: number;
+  /** The club owed. */
+  clubUid: number;
+  club: string | null;
+  /** The share, in percent. */
+  percentage: number;
+  /** For a share of the profit, the fee it is measured from, in pounds; null for a share of the whole fee. */
+  over: number | null;
+}
+
+/** A share of a player's next sale, with the player, as a club's finances list it (`club_sale_shares`). */
+export interface ClubSaleShare {
+  player: PlayerSummary;
+  share: SaleShare;
+}
+
+/** The sell-on clauses that concern a club (`club_sale_shares`): empty where the editor cannot read them. */
+export interface ClubSaleShares {
+  /** The shares the club is owed, of players it sold. */
+  owed: ClubSaleShare[];
+  /** The shares its players carry, owed to other clubs. */
+  carried: ClubSaleShare[];
 }
 
 /**
@@ -1467,6 +1510,8 @@ export interface SquadPlayer extends PlayerSummary {
   positionsFrozen: boolean;
   /** Whether his attributes are at their best until the game's day is over (see `boost_team`). */
   boosted: boolean;
+  /** His development speed, when the app speeds it up (see `set_development_speed`); null at the game's own pace. */
+  developmentSpeed: number | null;
 }
 
 /** A team's two captaincies. */
@@ -1917,10 +1962,10 @@ export interface SquadReport {
 /** What `scouting_overview` returns. */
 export interface ScoutingOverview {
   club: ClubSummary;
-  /** Pounds; a week for the wages. */
+  /** Pounds; a week for the wages. The wage budget is the most the club's wages may come to. */
   transferBudget: number | null;
   wageBudget: number | null;
-  /** What the club can still add to its wage bill a week. */
+  /** What the club can still add to its wage bill a week: the wage budget the game has left. */
   wageRoom: number | null;
   report: SquadReport;
   positions: ScoutPosition[];
