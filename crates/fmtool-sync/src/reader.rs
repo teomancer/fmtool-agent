@@ -53,6 +53,8 @@ pub struct GameStatus {
     pub club_name: Option<String>,
     pub manager_name: Option<String>,
     pub running_editors: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 /// Attaches to the running FM27 process in strictly read-only mode.
@@ -105,20 +107,43 @@ pub fn evaluate_health(session: &Session) -> HealthChecks {
 /// Inspects the running game without building or uploading a snapshot.
 pub fn inspect_status(pid: Option<u32>) -> GameStatus {
     let running_editors = detect_running_editors();
-    let Ok(session) = attach_readonly(pid) else {
-        return GameStatus {
-            running: false,
-            pid: None,
-            storefront: String::new(),
-            game_build: String::new(),
-            known_build: false,
-            game_date: None,
-            health_passed: false,
-            failed_checks: vec![],
-            club_name: None,
-            manager_name: None,
-            running_editors,
-        };
+    let game_pid = match find_game(pid) {
+        Ok(p) => p,
+        Err(_) => {
+            return GameStatus {
+                running: false,
+                pid: None,
+                storefront: String::new(),
+                game_build: String::new(),
+                known_build: false,
+                game_date: None,
+                health_passed: false,
+                failed_checks: vec![],
+                club_name: None,
+                manager_name: None,
+                running_editors,
+                error: None,
+            };
+        }
+    };
+    let session = match attach_readonly(Some(game_pid)) {
+        Ok(s) => s,
+        Err(err) => {
+            return GameStatus {
+                running: true,
+                pid: Some(game_pid),
+                storefront: String::new(),
+                game_build: String::new(),
+                known_build: false,
+                game_date: None,
+                health_passed: false,
+                failed_checks: vec![],
+                club_name: None,
+                manager_name: None,
+                running_editors,
+                error: Some(err.to_string()),
+            };
+        }
     };
 
     let health = evaluate_health(&session);
@@ -148,6 +173,7 @@ pub fn inspect_status(pid: Option<u32>) -> GameStatus {
         club_name,
         manager_name,
         running_editors,
+        error: None,
     }
 }
 
@@ -316,6 +342,11 @@ pub fn extract_snapshot(session: &Session, include_db_slice: bool) -> Result<Sna
     let mut selections_out = Vec::new();
     if let Ok(found_tactics) = session.club_tactics(club_summary, &player_index) {
         for (idx, ct) in found_tactics.into_iter().take(3).enumerate() {
+            let mut pos_totals: HashMap<String, usize> = HashMap::new();
+            for sl in &ct.slots {
+                let pos = sl.position.unwrap_or("mc").to_ascii_lowercase();
+                *pos_totals.entry(pos).or_insert(0) += 1;
+            }
             let mut pos_counts: HashMap<String, usize> = HashMap::new();
             let mut slots = Vec::with_capacity(ct.slots.len());
             let mut xi_uids = Vec::with_capacity(ct.slots.len());
@@ -323,7 +354,8 @@ pub fn extract_snapshot(session: &Session, include_db_slice: bool) -> Result<Sna
                 let pos = sl.position.unwrap_or("mc").to_ascii_lowercase();
                 let count = pos_counts.entry(pos.clone()).or_insert(0);
                 *count += 1;
-                let key = slot_key_for(&pos, *count, sl.side);
+                let total = pos_totals.get(&pos).copied().unwrap_or(1);
+                let key = slot_key_for(&pos, *count, total, sl.side);
                 slots.push(TacticSlotPayload {
                     key,
                     pos,
@@ -393,18 +425,33 @@ pub fn extract_snapshot(session: &Session, include_db_slice: bool) -> Result<Sna
     })
 }
 
-fn slot_key_for(pos: &str, occurrence: usize, side: Option<fmlibre_core::Side>) -> String {
+fn slot_key_for(pos: &str, occurrence: usize, total: usize, side: Option<fmlibre_core::Side>) -> String {
     let base = match pos {
         "dl" => "LB",
         "dr" => "RB",
         "dc" => "CB",
-        other => return if occurrence == 1 {
-            other.to_ascii_uppercase()
-        } else {
-            format!("{}-{occurrence}", other.to_ascii_uppercase())
-        },
+        other => {
+            let upper = other.to_ascii_uppercase();
+            if total == 1 {
+                return upper;
+            }
+            if matches!(pos, "dm" | "mc" | "amc" | "st") {
+                return match side {
+                    Some(fmlibre_core::Side::Left) => format!("{upper}-L"),
+                    Some(fmlibre_core::Side::Right) => format!("{upper}-R"),
+                    None if total == 2 && occurrence == 1 => format!("{upper}-L"),
+                    None if total == 2 && occurrence == 2 => format!("{upper}-R"),
+                    None if occurrence == 1 => upper,
+                    None => format!("{upper}-{occurrence}"),
+                };
+            }
+            return if occurrence == 1 { upper } else { format!("{upper}-{occurrence}") };
+        }
     };
     if base == "CB" {
+        if total == 1 {
+            return "CB".into();
+        }
         return match side {
             Some(fmlibre_core::Side::Left) => "CB-L".into(),
             Some(fmlibre_core::Side::Right) => "CB-R".into(),
