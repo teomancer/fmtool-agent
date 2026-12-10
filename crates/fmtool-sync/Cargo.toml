@@ -1,0 +1,18 @@
+[package]
+name = "fmtool-sync"
+description = "Read-only FM27 save sync core and CLI for FMTool (GPL-3.0-or-later, thin fork of FMLibreEditor)"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors = ["FMTool contributors", "FMLibreEditor contributors"]
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+fmlibre-core.workspace = true
+fmlibre-mem.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ureq = { version = "2", features = ["json"] }
+zstd = "0.13"

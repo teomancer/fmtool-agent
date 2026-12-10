@@ -1,0 +1,30 @@
+name: FMTool Sync Agent CI
+
+on:
+  push:
+    branches: [fmtool, main]
+  pull_request:
+
+jobs:
+  readonly-guard:
+    name: Enforce read-only boundary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify zero write paths in fmtool-sync and fmtool-app
+        run: bash scripts/check-readonly.sh
+
+  build-and-test:
+    name: Build & test (${{ matrix.os }})
+    needs: readonly-guard
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run fmtool-sync tests
+        run: cargo test -p fmtool-sync
+      - name: Build fmtool-sync release binary
+        run: cargo build -p fmtool-sync --release

@@ -1,0 +1,16 @@
+[package]
+name = "fmtool-tray"
+description = "Stripped-down read-only Tauri 2 desktop shell for FMTool Sync Agent"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "GPL-3.0-or-later"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+fmtool-sync = { path = "../../crates/fmtool-sync" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }

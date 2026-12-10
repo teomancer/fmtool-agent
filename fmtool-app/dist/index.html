@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FMTool Sync Agent (Read-Only)</title>
+  <style>
+    :root { --bg:#0B0F14; --panel:#121820; --border:#2A3441; --text:#E6EDF3; --muted:#9AA7B4; --blue:#7FB2FF; --green:#4CC38A; --red:#FF7A7A; --amber:#F0B35A; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:13px/1.45 Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); padding:16px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:12px; }
+    h1 { margin:0 0 4px; font-size:16px; display:flex; align-items:center; justify-content:space-between; }
+    .pill { font-size:10px; font-weight:700; padding:3px 8px; border-radius:99px; border:1px solid var(--green); color:var(--green); }
+    .muted { color:var(--muted); font-size:12px; }
+    label { display:block; font-size:11px; color:var(--muted); margin:8px 0 4px; text-transform:uppercase; letter-spacing:.05em; }
+    input { width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px; }
+    .row { display:flex; gap:8px; margin-top:10px; }
+    button { flex:1; background:var(--blue); color:#0B0F14; border:0; border-radius:8px; padding:9px 12px; font-weight:700; cursor:pointer; }
+    button.secondary { background:transparent; color:var(--text); border:1px solid var(--border); }
+    .status { font-weight:700; }
+    .ok { color:var(--green); } .warn { color:var(--amber); } .err { color:var(--red); }
+    footer { text-align:center; color:var(--muted); font-size:11px; margin-top:10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>FMTool Sync Agent <span class="pill">READ-ONLY · GPL-3.0</span></h1>
+    <div id="gameStatus" class="muted">Checking for running FM27 save…</div>
+    <div id="syncFeedback" class="muted" style="margin-top:6px;"></div>
+    <div class="row">
+      <button id="syncBtn">Sync Now</button>
+      <button id="refreshBtn" class="secondary">Refresh Status</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:700;margin-bottom:4px;">Pair Desktop Agent</div>
+    <label for="serverUrl">Backend URL</label>
+    <input id="serverUrl" value="http://localhost:8080" />
+    <label for="pairCode">8-Character Code (from Phone / Web App)</label>
+    <input id="pairCode" placeholder="ABCD-1234" />
+    <div class="row">
+      <button id="pairBtn" class="secondary">Pair This Computer</button>
+    </div>
+  </div>
+
+  <footer>
+    Open-source read-only fork of FMLibreEditor (crediting fm-editor by barak14).<br/>
+    Not affiliated with Sports Interactive or SEGA.
+  </footer>
+
+  <script>
+    const invoke = window.__TAURI__?.core?.invoke;
+    const $ = (id) => document.getElementById(id);
+
+    async function refresh() {
+      if (!invoke) { $("gameStatus").textContent = "Preview mode (Tauri runtime not attached)."; return; }
+      const st = await invoke("game_status");
+      if (!st.running) {
+        $("gameStatus").innerHTML = '<span class="status warn">FM27 not detected.</span> Start FM27 and load an offline save.';
+      } else if (!st.health_passed) {
+        $("gameStatus").innerHTML = `<span class="status err">FM27 build (${st.game_build}) not supported yet.</span> Sync blocked by safety checks (${st.failed_checks.join(", ")}).`;
+      } else {
+        $("gameStatus").innerHTML = `<span class="status ok">Ready:</span> ${st.club_name || "Save loaded"} · ${st.game_date || ""} (${st.storefront})`;
+      }
+    }
+
+    $("refreshBtn").onclick = refresh;
+    $("pairBtn").onclick = async () => {
+      if (!invoke) return;
+      try {
+        const msg = await invoke("pair_with_code", {
+          serverUrl: $("serverUrl").value.trim(),
+          code: $("pairCode").value.trim(),
+        });
+        $("syncFeedback").innerHTML = `<span class="ok">${msg}</span>`;
+      } catch (e) {
+        $("syncFeedback").innerHTML = `<span class="err">${e}</span>`;
+      }
+    };
+    $("syncBtn").onclick = async () => {
+      if (!invoke) return;
+      $("syncFeedback").textContent = "Reading save (read-only) and uploading…";
+      try {
+        const msg = await invoke("sync_now");
+        $("syncFeedback").innerHTML = `<span class="ok">${msg}</span>`;
+      } catch (e) {
+        $("syncFeedback").innerHTML = `<span class="err">${e}</span>`;
+      }
+    };
+    refresh();
+  </script>
+</body>
+</html>
